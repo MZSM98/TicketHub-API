@@ -59,6 +59,7 @@ export const INVENTORY = process.env.INVENTORY_URL ?? 'http://inventory-service:
 export const INVENTORY_SWEEP =
   process.env.INVENTORY_SWEEP_URL ?? 'http://inventory-sweep:3003/api/v1';
 export const PURCHASE = process.env.PURCHASE_URL ?? 'http://purchase-service:3004/api/v1';
+export const TICKET = process.env.TICKET_URL ?? 'http://ticket-service:3005/api/v1';
 export const PURCHASE_ISOLATED =
   process.env.PURCHASE_ISOLATED_URL ?? 'http://purchase-isolated:3004/api/v1';
 export const PURCHASE_SHORTCLAIM =
