@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
+import { startFakes } from './fakes.js';
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -26,6 +27,7 @@ const nextPurchaseId = () => ++purchaseSeq;
 
 describe('TicketService (ticket.yaml)', () => {
   const s = {};
+  let fakeServer;
 
   async function createPublishedEvent({ organizerToken, title, startsAt }) {
     const event = await expectContract('POST', '/events', 201, {
@@ -84,6 +86,7 @@ describe('TicketService (ticket.yaml)', () => {
   }
 
   before(async () => {
+    fakeServer = await startFakes(Number(process.env.FAKES_PORT ?? 4100), INTERNAL_TOKEN);
     const admin = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
     s.adminToken = admin.accessToken;
 
@@ -145,6 +148,8 @@ describe('TicketService (ticket.yaml)', () => {
       '/events/{eventId}/staff/{userId}',
     );
   });
+
+  after(() => fakeServer?.close());
 
   test('CU-10: comprador sin boletos recibe lista vacía', async () => {
     const page = await expectContract('GET', '/tickets/me', 200, { token: s.buyer2Token });
