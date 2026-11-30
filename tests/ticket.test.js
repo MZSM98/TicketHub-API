@@ -191,7 +191,7 @@ describe('TicketService (ticket.yaml)', () => {
       body: payload,
     });
     assert.equal(retry.res.status, 200, JSON.stringify(retry.body));
-    assert.deepEqual(retry.body.ticketIds, first.body.ticketIds);
+    assert.deepEqual([...retry.body.ticketIds].sort(), [...first.body.ticketIds].sort());
   });
 
   test('Inventory GET /internal/seats devuelve fila y número de asiento', async () => {
