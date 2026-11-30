@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { after, describe, test } from 'node:test';
 
 const project = process.env.TEST_COMPOSE_PROJECT;
-const DB_SERVICES = ['identity', 'catalog', 'inventory', 'purchase'];
+const DB_SERVICES = ['identity', 'catalog', 'inventory', 'purchase', 'ticket'];
 const BOUND_MS = 2500;
 
 function compose(...args) {
@@ -67,7 +67,6 @@ describe(
       assert.equal(result.code, 200);
       assert.equal(result.body.status, 'DEGRADED');
       for (const name of DB_SERVICES) assert.equal(result.body.services[name], 'DOWN');
-      assert.equal(result.body.services.ticket, 'UP');
       assert.ok(result.ms < BOUND_MS, `tardó ${result.ms} ms`);
       const internal = get('http://identity-service:3001/health');
       console.log(
@@ -83,14 +82,15 @@ describe(
       assert.equal(result.code, 200);
     });
 
-    test('con minio detenido responde 200, DEGRADED y catalog DOWN', async () => {
+    test('con minio detenido responde 200, DEGRADED y catalog/ticket DOWN', async () => {
       compose('stop', 'minio');
       const result = health();
       console.log(`health con minio detenido: ${result.ms} ms ${JSON.stringify(result.body)}`);
       assert.equal(result.code, 200);
       assert.equal(result.body.status, 'DEGRADED');
       assert.equal(result.body.services.catalog, 'DOWN');
-      for (const name of ['identity', 'inventory', 'purchase', 'ticket'])
+      assert.equal(result.body.services.ticket, 'DOWN');
+      for (const name of ['identity', 'inventory', 'purchase'])
         assert.equal(result.body.services[name], 'UP');
       assert.ok(result.ms < BOUND_MS, `tardó ${result.ms} ms`);
       compose('start', 'minio');
