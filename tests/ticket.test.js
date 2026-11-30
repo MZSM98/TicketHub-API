@@ -11,7 +11,6 @@ import {
   GATEWAY,
   INTERNAL_TOKEN,
   INVENTORY,
-  jwtPayload,
   login,
   RUN,
   TICKET,
@@ -119,25 +118,27 @@ describe('TicketService (ticket.yaml)', () => {
       },
     });
 
+    const b1Email = email('ticket-buyer1');
     const b1 = await expectContract('POST', '/auth/register', 201, {
       body: {
         name: 'Comprador Boletos 1',
-        email: email('ticket-buyer1'),
+        email: b1Email,
         password: 'Password123!',
       },
     });
-    s.buyer1Token = b1.accessToken;
-    s.buyer1Id = jwtPayload(b1.accessToken).sub;
+    s.buyer1Id = b1.id;
+    s.buyer1Token = (await login(b1Email, 'Password123!')).accessToken;
 
+    const b2Email = email('ticket-buyer2');
     const b2 = await expectContract('POST', '/auth/register', 201, {
       body: {
         name: 'Comprador Boletos 2',
-        email: email('ticket-buyer2'),
+        email: b2Email,
         password: 'Password123!',
       },
     });
-    s.buyer2Token = b2.accessToken;
-    s.buyer2Id = jwtPayload(b2.accessToken).sub;
+    s.buyer2Id = b2.id;
+    s.buyer2Token = (await login(b2Email, 'Password123!')).accessToken;
 
     s.evOlder = await createPublishedEvent({
       organizerToken: s.organizerToken,
@@ -335,5 +336,26 @@ describe('TicketService (ticket.yaml)', () => {
     assert.equal(winner.ticket.rowLabel, 'A');
     assert.equal(winner.ticket.seatNumber, 1);
     assert.equal(loser.code, 'ALREADY_USED');
+
+    await expectContract(
+      'PATCH',
+      `/events/${s.evOlder.event.id}/status`,
+      200,
+      { token: s.organizerToken, body: { status: 'CANCELLED' } },
+      '/events/{eventId}/status',
+    );
+    const generalDetail = await expectContract(
+      'GET',
+      `/tickets/${s.firstTicketIds[1]}`,
+      200,
+      { token: s.buyer1Token },
+      '/tickets/{ticketId}',
+    );
+    assert.equal(generalDetail.status, 'CANCELLED');
+    const cancelledRes = await expectContract('POST', '/tickets/validate', 409, {
+      token: s.staff1.token,
+      body: { eventId: s.evOlder.event.id, qrToken: generalDetail.signedToken },
+    });
+    assert.equal(cancelledRes.code, 'TICKET_CANCELLED');
   });
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { query, withTransaction } from '@tickethub/common/db';
+import { query, transaction } from '@tickethub/common/db';
 import { forbidden, HttpError, pageOf, serviceUnavailable } from '@tickethub/common/http';
 import { publicBaseUrl } from '@tickethub/common/public-url';
 import { config } from './config.js';
@@ -107,7 +107,7 @@ export async function issueTickets({ purchaseId, userId, eventId, items }) {
       uploadedKeys.push(ticket.qrKey);
     }
 
-    await withTransaction(async (conn) => {
+    await transaction(async (conn) => {
       const placeholders = planned.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(',');
       const params = planned.flatMap((t) => [
         t.id,
@@ -272,4 +272,12 @@ export async function validateTicket(eventId, qrToken, staffUserId) {
       validatedBy: fresh.validated_by,
     },
   };
+}
+
+export async function cancelEventTickets(eventId) {
+  const result = await query(
+    `UPDATE tickets SET status = 'CANCELLED' WHERE event_id = ? AND status = 'VALID'`,
+    [eventId],
+  );
+  return { eventId, cancelledCount: result.affectedRows };
 }

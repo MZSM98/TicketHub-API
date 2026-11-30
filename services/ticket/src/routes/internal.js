@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { HttpError, requireInternal, validate } from '@tickethub/common/http';
-import { issueTickets } from '../tickets.js';
+import { HttpError, parseId, requireInternal, validate } from '@tickethub/common/http';
+import { cancelEventTickets, issueTickets } from '../tickets.js';
 
 export const router = Router();
 
@@ -46,4 +46,9 @@ router.post('/internal/tickets/issue', requireInternal, async (req, res) => {
     purchaseId: result.purchaseId,
     ticketIds: result.ticketIds,
   });
+});
+
+router.post('/internal/events/:eventId/tickets/cancel', requireInternal, async (req, res) => {
+  const eventId = parseId(req.params.eventId);
+  res.json(await cancelEventTickets(eventId));
 });

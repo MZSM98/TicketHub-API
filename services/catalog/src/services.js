@@ -26,6 +26,12 @@ export async function deleteZones(eventId) {
   if (result?.status !== 204) throw serviceUnavailable();
 }
 
+export async function cancelEventTickets(eventId) {
+  const result = await internalRequest('ticket', `/internal/events/${eventId}/tickets/cancel`, 'POST');
+  if (result?.status !== 200) throw serviceUnavailable();
+  return result.body;
+}
+
 export async function getUser(userId) {
   const result = await internalRequest('identity', `/internal/users/${userId}`);
   if (result?.status === 404) return null;

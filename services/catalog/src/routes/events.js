@@ -29,7 +29,7 @@ import {
   venueNotFound,
   visibleEvent,
 } from '../events.js';
-import { countZones, deleteZones } from '../services.js';
+import { cancelEventTickets, countZones, deleteZones } from '../services.js';
 import { getObject, putObject, removeObject } from '../storage.js';
 import { readPoster } from '../upload.js';
 
@@ -213,6 +213,11 @@ router.patch('/events/:eventId/status', ...organizer, async (req, res) => {
   const current = await findEventRow(event.id);
   if (!current) throw eventNotFound();
   if (result.affectedRows === 0) throw invalidTransition(current.status, to);
+  if (to === 'CANCELLED') {
+    await cancelEventTickets(event.id).catch((err) => {
+      console.error(`No se pudieron cancelar los boletos del evento ${event.id}: ${err.message}`);
+    });
+  }
   res.json(toEvent(current, publicBase(req)));
 });
 
