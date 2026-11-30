@@ -24,5 +24,6 @@ export const config = {
     identity: process.env.IDENTITY_SERVICE_URL ?? 'http://identity-service:3001',
     inventory: process.env.INVENTORY_SERVICE_URL ?? 'http://inventory-service:3003',
     purchase: process.env.PURCHASE_SERVICE_URL ?? 'http://purchase-service:3004',
+    ticket: process.env.TICKET_SERVICE_URL ?? 'http://ticket-service:3005',
   },
 };

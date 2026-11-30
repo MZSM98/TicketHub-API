@@ -302,6 +302,39 @@ paths:
                 code: QR_GENERATION_FAILED
                 message: Error al generar el boleto digital
 
+  /internal/events/{eventId}/tickets/cancel:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: './common.yaml#/components/schemas/Id'
+    post:
+      tags: [Internal]
+      operationId: internalCancelEventTickets
+      summary: Cancel all VALID tickets of a cancelled event (internal)
+      description: |
+        **Internal** (service-to-service). Called by CatalogService when an event transitions
+        to `CANCELLED`. Idempotent.
+      security:
+        - internalAuth: []
+      responses:
+        '200':
+          description: Cancellation result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId, cancelledCount]
+                properties:
+                  eventId:
+                    $ref: './common.yaml#/components/schemas/Id'
+                  cancelledCount:
+                    type: integer
+                    minimum: 0
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     bearerAuth:

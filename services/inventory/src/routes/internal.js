@@ -89,6 +89,28 @@ router.get('/internal/zones', requireInternal, async (req, res) => {
   res.json(ids.filter((id) => byId.has(id)).map((id) => toZone(byId.get(id))));
 });
 
+router.get('/internal/seats', requireInternal, async (req, res) => {
+  const ids = parseIdList(req.query.ids, 'ids', 100);
+  const rows = await query(
+    `SELECT id, zone_id, row_label, seat_number FROM seats WHERE id IN (${ids.map(() => '?').join(',')})`,
+    ids,
+  );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  res.json(
+    ids
+      .filter((id) => byId.has(id))
+      .map((id) => {
+        const row = byId.get(id);
+        return {
+          id: row.id,
+          zoneId: row.zone_id,
+          rowLabel: row.row_label,
+          seatNumber: row.seat_number,
+        };
+      }),
+  );
+});
+
 router.delete('/internal/events/:eventId/zones', requireInternal, async (req, res) => {
   if (/^\d{1,15}$/.test(req.params.eventId)) {
     await query('DELETE FROM zones WHERE event_id = ?', [Number(req.params.eventId)]);

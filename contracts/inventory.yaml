@@ -778,6 +778,53 @@ paths:
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
 
+  /internal/seats:
+    get:
+      tags: [Internal]
+      operationId: internalGetSeatsByIds
+      summary: Get seats by id (internal)
+      description: |
+        **Internal** (service-to-service). Batch lookup used by TicketService (rowLabel and
+        seatNumber for `GET /tickets/me`, `GET /tickets/{ticketId}` and `POST /tickets/validate`).
+      security:
+        - internalAuth: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          style: form
+          explode: false
+          description: Comma-separated seat ids (max 100).
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: integer
+              format: int64
+      responses:
+        '200':
+          description: Seats matching the requested ids.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, zoneId, rowLabel, seatNumber]
+                  properties:
+                    id:
+                      $ref: './common.yaml#/components/schemas/Id'
+                    zoneId:
+                      $ref: './common.yaml#/components/schemas/Id'
+                    rowLabel:
+                      type: string
+                    seatNumber:
+                      type: integer
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
   /internal/events/{eventId}/zones:
     parameters:
       - $ref: '#/components/parameters/EventId'
