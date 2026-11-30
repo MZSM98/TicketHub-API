@@ -28,33 +28,27 @@ describe('TicketService (ticket.yaml)', () => {
   const s = {};
 
   async function createPublishedEvent({ organizerToken, title, startsAt }) {
-    const event = await expectContract(
-      'POST',
-      '/organizer/events',
-      201,
-      {
-        token: organizerToken,
-        body: {
-          venueId: s.venue.id,
-          title,
-          description: 'Evento de prueba para boletos',
-          category: 'Concierto',
-          startsAt,
-        },
+    const event = await expectContract('POST', '/events', 201, {
+      token: organizerToken,
+      body: {
+        venueId: s.venue.id,
+        title,
+        description: 'Evento de prueba para boletos',
+        category: 'CONCERT',
+        startsAt,
       },
-      '/organizer/events',
-    );
+    });
     const vip = await expectContract(
       'POST',
       `/events/${event.id}/zones`,
       201,
       {
         token: organizerToken,
-        body: { name: 'VIP', type: 'NUMBERED', price: 1200 },
+        body: { name: 'VIP', type: 'NUMBERED', price: '1200.00', capacity: 3 },
       },
       '/events/{eventId}/zones',
     );
-    await expectContract(
+    const seatMap = await expectContract(
       'POST',
       `/zones/${vip.id}/seats`,
       201,
@@ -64,29 +58,22 @@ describe('TicketService (ticket.yaml)', () => {
       },
       '/zones/{zoneId}/seats',
     );
-    const seatMap = await expectContract(
-      'GET',
-      `/zones/${vip.id}/seats`,
-      200,
-      {},
-      '/zones/{zoneId}/seats',
-    );
     const general = await expectContract(
       'POST',
       `/events/${event.id}/zones`,
       201,
       {
         token: organizerToken,
-        body: { name: 'General', type: 'GENERAL', price: 450, capacity: 50 },
+        body: { name: 'General', type: 'GENERAL', price: '450.00', capacity: 50 },
       },
       '/events/{eventId}/zones',
     );
     await expectContract(
-      'POST',
-      `/organizer/events/${event.id}/publish`,
+      'PATCH',
+      `/events/${event.id}/status`,
       200,
-      { token: organizerToken },
-      '/organizer/events/{eventId}/publish',
+      { token: organizerToken, body: { status: 'PUBLISHED' } },
+      '/events/{eventId}/status',
     );
     return {
       event,
@@ -114,7 +101,6 @@ describe('TicketService (ticket.yaml)', () => {
         name: `Foro Ticket ${RUN}`,
         address: 'Av. Vallarta 100',
         city: 'Zapopan',
-        capacity: 500,
       },
     });
 
@@ -152,11 +138,11 @@ describe('TicketService (ticket.yaml)', () => {
     });
 
     await expectContract(
-      'POST',
-      `/organizer/events/${s.evOlder.event.id}/staff`,
-      201,
-      { token: s.organizerToken, body: { userId: s.staff1.id } },
-      '/organizer/events/{eventId}/staff',
+      'PUT',
+      `/events/${s.evOlder.event.id}/staff/${s.staff1.id}`,
+      200,
+      { token: s.organizerToken },
+      '/events/{eventId}/staff/{userId}',
     );
   });
 
