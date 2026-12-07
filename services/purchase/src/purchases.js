@@ -62,9 +62,9 @@ const gatewayUnavailable = () =>
 const gatewayError = () => new HttpError(502, 'PAYMENT_GATEWAY_ERROR', 'Pasarela no disponible');
 
 export const PURCHASE_COLUMNS =
-  'id, reservation_id, user_id, event_id, total, currency, payment_provider, payment_reference, status, failed_attempts, created_at';
+  'id, reservation_id, user_id, event_id, total, subtotal, service_fee, tax_amount, currency, payment_provider, payment_reference, checkout_session_id, checkout_url, checkout_expires_at, status, failed_attempts, ticket_issuance, ticket_ids, created_at';
 
-const iso = (date) => date.toISOString().replace('.000Z', 'Z');
+const iso = (date) => new Date(date).toISOString().replace('.000Z', 'Z');
 
 export const toPurchase = (row) => ({
   id: row.id,
@@ -72,6 +72,9 @@ export const toPurchase = (row) => ({
   userId: row.user_id,
   eventId: row.event_id,
   total: row.total,
+  subtotal: row.subtotal ?? row.total,
+  serviceFee: row.service_fee ?? '0.00',
+  taxAmount: row.tax_amount ?? '0.00',
   currency: row.currency,
   paymentProvider: row.payment_provider,
   paymentReference: row.payment_reference,
@@ -80,7 +83,7 @@ export const toPurchase = (row) => ({
   createdAt: iso(row.created_at),
 });
 
-const toCents = (money) => Number(money.replace('.', ''));
+export const toCents = (money) => Number(money.replace('.', ''));
 
 export async function findByReservation(reservationId) {
   const [row] = await query(`SELECT ${PURCHASE_COLUMNS} FROM purchases WHERE reservation_id = ?`, [
@@ -107,7 +110,7 @@ const isCaptureDeclined = (attempt) =>
   attempt?.status === 'CAPTURE_FAILED' ||
   (attempt?.status === 'CANCELED' && attempt.decline_code !== null);
 
-async function preflight(userId, reservationId) {
+export async function preflight(userId, reservationId) {
   const reservation = await getReservation(reservationId);
   if (!reservation) throw reservationNotFound();
   if (reservation.userId !== userId) throw forbidden();
@@ -133,24 +136,29 @@ async function purchaseById(id) {
   return row;
 }
 
-async function ensurePurchaseRow(userId, reservation) {
+export async function ensurePurchaseRow(userId, reservation, initialStatus = 'DECLINED') {
   await query(
-    `INSERT INTO purchases (reservation_id, user_id, event_id, total, currency, payment_provider, status, failed_attempts)
-     VALUES (?, ?, ?, ?, ?, ?, 'DECLINED', 0)
+    `INSERT INTO purchases (
+       reservation_id, user_id, event_id, total, subtotal, service_fee, tax_amount,
+       currency, payment_provider, status, failed_attempts
+     )
+     VALUES (?, ?, ?, ?, ?, '0.00', '0.00', ?, ?, ?, 0)
      ON DUPLICATE KEY UPDATE id = id`,
     [
       reservation.id,
       userId,
       reservation.eventId,
       reservation.total,
+      reservation.total,
       reservation.currency,
       providerName,
+      initialStatus,
     ],
   );
   return findByReservation(reservation.id);
 }
 
-async function waitForClaim(purchaseId) {
+export async function waitForClaim(purchaseId) {
   const deadline = Date.now() + (config.claimSeconds + 2) * 1000;
   while (Date.now() < deadline) {
     const claim = await claimPurchase(purchaseId);

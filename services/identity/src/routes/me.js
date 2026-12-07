@@ -20,6 +20,29 @@ router.get('/users/me', authenticate, async (req, res) => {
   res.json(toUser(await currentUser(req)));
 });
 
+router.patch('/users/me', authenticate, async (req, res) => {
+  const body = validate(req.body, {
+    name: { type: 'string', trim: true, minLength: 1, maxLength: 120 },
+    phone: { type: 'string', trim: true, maxLength: 20 },
+  });
+  const user = await currentUser(req);
+  const updates = [];
+  const params = [];
+  if (body.name !== undefined) {
+    updates.push('name = ?');
+    params.push(body.name);
+  }
+  if ('phone' in (req.body ?? {})) {
+    updates.push('phone = ?');
+    params.push(req.body.phone === null || req.body.phone === '' ? null : body.phone);
+  }
+  if (updates.length > 0) {
+    params.push(user.id);
+    await query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, params);
+  }
+  res.json(toUser(await findUserById(user.id)));
+});
+
 router.put('/users/me/password', authenticate, async (req, res) => {
   const body = validate(req.body, {
     currentPassword: { type: 'string', required: true },

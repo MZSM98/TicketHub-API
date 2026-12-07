@@ -58,6 +58,66 @@ async function post(path, params, idempotencyKey) {
   return { status: res.status, body };
 }
 
+export async function createCheckoutSession({
+  amountCents,
+  currency,
+  purchaseId,
+  reservationId,
+  successUrl,
+  cancelUrl,
+  idempotencyKey,
+  deployment,
+}) {
+  const params = {
+    mode: 'payment',
+    'line_items[0][price_data][currency]': currency.toLowerCase(),
+    'line_items[0][price_data][unit_amount]': String(amountCents),
+    'line_items[0][price_data][product_data][name]': `Reserva TicketHub #${reservationId}`,
+    'line_items[0][quantity]': '1',
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    client_reference_id: String(purchaseId),
+    'metadata[reservation_id]': String(reservationId),
+    'metadata[purchase_id]': String(purchaseId),
+    'metadata[deployment]': deployment,
+  };
+  const { status, body } = await post('/v1/checkout/sessions', params, idempotencyKey);
+  if (status !== 200 || typeof body?.id !== 'string' || typeof body?.url !== 'string') {
+    throw new PaymentProviderError(body?.error?.message ?? 'No se pudo crear la sesión de pago');
+  }
+  return {
+    id: body.id,
+    url: body.url,
+    expiresAt: body.expires_at ? new Date(body.expires_at * 1000) : new Date(Date.now() + 1800_000),
+  };
+}
+
+export async function getCheckoutSession(sessionId) {
+  const res = await send(`/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'GET',
+    headers: {},
+  });
+  if (res.status >= 500 || res.status === 429) {
+    throw new PaymentUnavailableError(`Stripe respondió ${res.status}`);
+  }
+  let body;
+  try {
+    body = await res.json();
+  } catch {
+    throw new PaymentProviderError('Respuesta de Stripe inválida');
+  }
+  if (res.status === 404) return null;
+  if (res.status !== 200 || typeof body?.id !== 'string') {
+    throw new PaymentProviderError(body?.error?.message ?? 'Error al consultar Checkout Session');
+  }
+  return {
+    id: body.id,
+    paymentStatus: body.payment_status,
+    status: body.status,
+    paymentIntent: typeof body.payment_intent === 'string' ? body.payment_intent : null,
+  };
+}
+
 const intentOf = (body) =>
   body?.object === 'payment_intent' && typeof body.id === 'string' ? body : null;
 

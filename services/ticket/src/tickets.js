@@ -10,7 +10,7 @@ import { getObject, putObject, removeObject } from './storage.js';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TICKET_COLUMNS =
-  'id, purchase_id, user_id, event_id, zone_id, seat_id, signed_token, qr_key, status, used_at, validated_by, issued_at';
+  'id, purchase_id, user_id, event_id, zone_id, seat_id, signed_token, qr_key, access_gate, status, used_at, validated_by, issued_at';
 
 export const ticketNotFound = () => new HttpError(404, 'TICKET_NOT_FOUND', 'El boleto no existe');
 
@@ -42,6 +42,7 @@ function toTicket(row, { events, zones, seats, baseUrl }) {
     id: row.id,
     purchaseId: row.purchase_id,
     status: row.status,
+    accessGate: row.access_gate ?? null,
     usedAt: iso(row.used_at),
     qrImageUrl: `${baseUrl}/tickets/${row.id}/qr`,
     signedToken: row.signed_token,

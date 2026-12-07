@@ -26,12 +26,31 @@ const invalidRefreshToken = () =>
 const DUMMY_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), config.bcryptRounds);
 
 router.post('/auth/register', async (req, res) => {
-  const body = validate(req.body, { name: NAME, email: EMAIL, password: NEW_PASSWORD_RULE });
+  const body = validate(req.body, {
+    name: NAME,
+    email: EMAIL,
+    password: NEW_PASSWORD_RULE,
+    phone: { type: 'string', trim: true, maxLength: 20 },
+    birthDate: { type: 'string', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+  });
+  if (req.body?.acceptedTerms !== undefined && typeof req.body.acceptedTerms !== 'boolean') {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      {
+        fields: [{ field: 'acceptedTerms', issue: 'invalid_type' }],
+      },
+    );
+  }
   const user = await insertUser({
     name: body.name,
     email: body.email.toLowerCase(),
     passwordHash: await hashPassword(body.password),
     role: 'BUYER',
+    phone: body.phone ?? null,
+    birthDate: body.birthDate ?? null,
+    acceptedTermsAt: req.body?.acceptedTerms ? new Date() : null,
   });
   res.status(201).json(toUser(user));
 });

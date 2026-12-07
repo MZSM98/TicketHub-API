@@ -1,6 +1,13 @@
 import { Router } from 'express';
 import { query } from '@tickethub/common/db';
-import { authenticate, HttpError, notFound, parseId, requireRole } from '@tickethub/common/http';
+import {
+  authenticate,
+  HttpError,
+  notFound,
+  parseId,
+  requireRole,
+  validate,
+} from '@tickethub/common/http';
 import {
   EVENT_SELECT,
   eventNotFound,
@@ -19,12 +26,14 @@ const iso = (date) => date.toISOString().replace('.000Z', 'Z');
 export const toAssignment = (row) => ({
   eventId: row.event_id,
   userId: row.user_id,
+  assignedGate: row.assigned_gate ?? null,
+  shiftNotes: row.shift_notes ?? null,
   assignedAt: iso(row.assigned_at),
 });
 
 export async function findAssignment(eventId, userId) {
   const [row] = await query(
-    'SELECT event_id, user_id, assigned_at FROM event_staff WHERE event_id = ? AND user_id = ?',
+    'SELECT event_id, user_id, assigned_gate, shift_notes, assigned_at FROM event_staff WHERE event_id = ? AND user_id = ?',
     [eventId, userId],
   );
   return row ?? null;
@@ -33,7 +42,7 @@ export async function findAssignment(eventId, userId) {
 router.get('/events/:eventId/staff', ...organizer, async (req, res) => {
   const event = await ownedEvent(req);
   const rows = await query(
-    `SELECT event_id, user_id, assigned_at FROM event_staff WHERE event_id = ?
+    `SELECT event_id, user_id, assigned_gate, shift_notes, assigned_at FROM event_staff WHERE event_id = ?
      ORDER BY assigned_at, user_id`,
     [event.id],
   );
@@ -42,6 +51,12 @@ router.get('/events/:eventId/staff', ...organizer, async (req, res) => {
 
 router.put('/events/:eventId/staff/:userId', ...organizer, async (req, res) => {
   const event = await ownedEvent(req);
+  const staffMeta = req.body
+    ? validate(req.body, {
+        assignedGate: { type: 'string', trim: true, maxLength: 80 },
+        shiftNotes: { type: 'string', trim: true, maxLength: 255 },
+      })
+    : {};
   const notOwnStaff = () =>
     new HttpError(403, 'NOT_OWN_STAFF', 'El usuario no pertenece a su personal');
   const userId = parseId(req.params.userId, notOwnStaff);
@@ -56,10 +71,14 @@ router.put('/events/:eventId/staff/:userId', ...organizer, async (req, res) => {
     throw notOwnStaff();
   }
   try {
-    await query('INSERT IGNORE INTO event_staff (event_id, user_id) VALUES (?, ?)', [
-      event.id,
-      userId,
-    ]);
+    await query(
+      `INSERT INTO event_staff (event_id, user_id, assigned_gate, shift_notes)
+       VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         assigned_gate = COALESCE(VALUES(assigned_gate), assigned_gate),
+         shift_notes = COALESCE(VALUES(shift_notes), shift_notes)`,
+      [event.id, userId, staffMeta.assignedGate ?? null, staffMeta.shiftNotes ?? null],
+    );
   } catch (err) {
     if (isMissingParent(err)) throw eventNotFound();
     throw err;

@@ -10,6 +10,7 @@ import {
   requireRole,
   validate,
 } from '@tickethub/common/http';
+import { createCheckoutSessionForReservation, verifyCheckoutSessionForUser } from '../checkout.js';
 import { processPurchase, PURCHASE_COLUMNS, purchaseNotFound, toPurchase } from '../purchases.js';
 
 export const router = Router();
@@ -21,6 +22,21 @@ router.post('/purchases', ...buyer, async (req, res) => {
     paymentMethodToken: { type: 'string', required: true, minLength: 1, maxLength: 255 },
   });
   res.status(201).json(await processPurchase(req.auth.userId, body));
+});
+
+router.post('/purchases/checkout-session', ...buyer, async (req, res) => {
+  const body = validate(req.body, {
+    reservationId: { type: 'id', required: true },
+    successUrl: { type: 'string', trim: true, maxLength: 512, pattern: /^https?:\/\/.+/i },
+    cancelUrl: { type: 'string', trim: true, maxLength: 512, pattern: /^https?:\/\/.+/i },
+  });
+  res.status(201).json(await createCheckoutSessionForReservation(req.auth.userId, body));
+});
+
+router.post('/purchases/checkout-session/:sessionId/verify', ...buyer, async (req, res) => {
+  const sessionId = String(req.params.sessionId ?? '').trim();
+  if (!sessionId || sessionId.length > 255) throw purchaseNotFound();
+  res.json(await verifyCheckoutSessionForUser(req.auth.userId, sessionId));
 });
 
 router.get('/purchases/me', ...buyer, async (req, res) => {

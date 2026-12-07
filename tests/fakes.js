@@ -27,6 +27,7 @@ export const fakes = {
     refunds: [],
     replays: 0,
     idempotency: new Map(),
+    checkoutSessions: new Map(),
   },
 };
 
@@ -223,6 +224,26 @@ async function handleStripe(req, res, url) {
     return res.end('<html>proxy error</html>');
   }
   const key = req.headers['idempotency-key'];
+  if (url.pathname === '/v1/checkout/sessions' && req.method === 'POST') {
+    const id = `cs_fake_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
+    const session = {
+      id,
+      object: 'checkout.session',
+      status: 'open',
+      payment_status: 'unpaid',
+      url: `https://checkout.stripe.com/c/pay/${id}`,
+      expires_at: Math.floor(Date.now() / 1000) + 1800,
+      payment_intent: `pi_fake_${randomUUID().replaceAll('-', '').slice(0, 20)}`,
+    };
+    stripe.checkoutSessions.set(id, session);
+    return send(res, 200, session);
+  }
+  const getCheckout = /^\/v1\/checkout\/sessions\/([^/]+)$/.exec(url.pathname);
+  if (getCheckout && req.method === 'GET') {
+    const session = stripe.checkoutSessions.get(getCheckout[1]);
+    if (!session) return send(res, 404, { error: { type: 'invalid_request_error' } });
+    return send(res, 200, session);
+  }
   const reservationId = Number(params.get('metadata[reservation_id]'));
   if (url.pathname === '/v1/payment_intents' && stripe.idempotencyErrorFor.has(reservationId)) {
     return send(res, 400, {
