@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -6,8 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
+    name: CI - Lint, Contratos y Tests Docker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,3 +32,43 @@ jobs:
       - run: npm run lint
       - run: npm run mock:check
       - run: npm test
+
+  deploy:
+    name: CD - Desplegar en Azure VM
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-azure
+      cancel-in-progress: false
+    env:
+      AZURE_HOST: ${{ secrets.AZURE_HOST }}
+      AZURE_USER: ${{ secrets.AZURE_USER }}
+      AZURE_SSH_KEY: ${{ secrets.AZURE_SSH_KEY }}
+    steps:
+      - name: Verificar secretos de despliegue
+        run: |
+          if [ -z "$AZURE_HOST" ] || [ -z "$AZURE_USER" ] || [ -z "$AZURE_SSH_KEY" ]; then
+            echo "::error::Faltan secretos en GitHub Actions (AZURE_HOST, AZURE_USER, AZURE_SSH_KEY)."
+            exit 1
+          fi
+
+      - name: Configurar clave SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$AZURE_SSH_KEY" | tr -d '\r' > ~/.ssh/azure_cd_key
+          chmod 600 ~/.ssh/azure_cd_key
+          ssh-keyscan -H "$AZURE_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Desplegar en Azure VM vía SSH
+        run: |
+          ssh -i ~/.ssh/azure_cd_key -o BatchMode=yes -o ConnectTimeout=15 "${AZURE_USER}@${AZURE_HOST}" \
+            "bash -lc 'cd ~/TicketHub-API && git pull --ff-only origin main && bash scripts/deploy-azure.sh'"
+
+      - name: Verificar salud pública de la API
+        run: curl -fsS "http://${AZURE_HOST}:8080/api/v1/health"
+
+      - name: Limpiar clave SSH temporal
+        if: always()
+        run: rm -f ~/.ssh/azure_cd_key
