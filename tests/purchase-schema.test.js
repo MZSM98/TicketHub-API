@@ -3,6 +3,8 @@ import { describe, test } from 'node:test';
 import { schemaError, schemaProblems } from '../services/purchase/src/schema.js';
 
 const current = [
+  { table: 'purchases', column: 'status', type: "enum('CHECKOUT_PENDING','PAID','DECLINED')" },
+  { table: 'purchases', column: 'checkout_session_id', type: 'varchar(255)' },
   { table: 'purchases', column: 'ticket_issuance', type: "enum('PENDING','ISSUED','FAILED')" },
   {
     table: 'payment_attempts',
@@ -28,6 +30,8 @@ describe('esquema de PurchaseService al arrancar', () => {
     ];
     const problems = schemaProblems(old);
     assert.deepEqual(problems, [
+      'falta la columna purchases.status',
+      'falta la columna purchases.checkout_session_id',
       "purchases.ticket_issuance no admite 'FAILED'",
       "payment_attempts.status no admite 'RECOVERY_FAILED'",
       'falta la columna payment_attempts.recovery_attempts',

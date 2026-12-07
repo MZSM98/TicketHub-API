@@ -27,10 +27,14 @@ router.post('/organizer/staff', async (req, res) => {
   const body = validate(req.body, {
     name: { type: 'string', required: true, trim: true, minLength: 1, maxLength: 120 },
     email: { type: 'string', required: true, trim: true, maxLength: 255, format: 'email' },
+    phone: { type: 'string', trim: true, maxLength: 20 },
+    jobTitle: { type: 'string', trim: true, maxLength: 80 },
   });
   const result = await createWithEmailedCredentials({
     name: body.name,
     email: body.email.toLowerCase(),
+    phone: body.phone ?? null,
+    jobTitle: body.jobTitle ?? null,
     role: 'STAFF',
     employerId: req.auth.userId,
   });

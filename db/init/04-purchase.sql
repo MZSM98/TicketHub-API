@@ -11,10 +11,16 @@ CREATE TABLE purchases (
   user_id           BIGINT UNSIGNED NOT NULL COMMENT 'users.id de IdentityService',
   event_id          BIGINT UNSIGNED NOT NULL COMMENT 'events.id de CatalogService (copiado de la reserva)',
   total             DECIMAL(10, 2)  NOT NULL,
+  subtotal          DECIMAL(10, 2)  NULL,
+  service_fee       DECIMAL(10, 2)  NOT NULL DEFAULT 0.00,
+  tax_amount        DECIMAL(10, 2)  NOT NULL DEFAULT 0.00,
   currency          ENUM('MXN')     NOT NULL DEFAULT 'MXN',
   payment_provider  VARCHAR(40)     NOT NULL COMMENT 'Valor de PAYMENT_PROVIDER, p. ej. stripe',
   payment_reference VARCHAR(255)    NULL COMMENT 'Id del cargo en el proveedor',
-  status            ENUM('PAID', 'DECLINED') NOT NULL,
+  checkout_session_id VARCHAR(255)  NULL COMMENT 'Id de Checkout Session en Stripe',
+  checkout_url      VARCHAR(512)    NULL,
+  checkout_expires_at DATETIME      NULL,
+  status            ENUM('CHECKOUT_PENDING', 'PAID', 'DECLINED') NOT NULL,
   failed_attempts   TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Máximo PAYMENT_MAX_ATTEMPTS (3)',
   ticket_issuance   ENUM('PENDING', 'ISSUED', 'FAILED') NULL,
   ticket_ids        JSON            NULL,
@@ -26,11 +32,13 @@ CREATE TABLE purchases (
   updated_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_purchases_reservation (reservation_id),
+  UNIQUE KEY uq_purchases_checkout_session (checkout_session_id),
   KEY ix_purchases_user (user_id, created_at),
   KEY ix_purchases_event (event_id, status, created_at),
   KEY ix_purchases_reference (payment_provider, payment_reference),
   KEY ix_purchases_ticket_retry (ticket_issuance, ticket_next_retry_at),
-  CONSTRAINT ck_purchases_total CHECK (total >= 0)
+  CONSTRAINT ck_purchases_total CHECK (total >= 0),
+  CONSTRAINT ck_purchases_breakdown CHECK (subtotal IS NULL OR subtotal + service_fee + tax_amount = total)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE purchase_items (

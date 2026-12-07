@@ -374,6 +374,9 @@ components:
           $ref: './common.yaml#/components/schemas/Id'
         status:
           $ref: '#/components/schemas/TicketStatus'
+        accessGate:
+          type: string
+          nullable: true
         usedAt:
           type: string
           format: date-time

@@ -161,6 +161,17 @@
                     "minLength": 8,
                     "maxLength": 72,
                     "description": "At least 8 characters and at most 72 bytes in UTF-8. The limit is in bytes because bcrypt\nonly uses the first 72 bytes: accented letters and ñ take 2 bytes each, so a password with\nthem allows fewer than 72 characters. Over the limit the API answers 400 `VALIDATION_ERROR`\nwith issue `too_long`. Stored only as a bcrypt hash.\n"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "acceptedTerms": {
+                    "type": "boolean"
                   }
                 }
               },
@@ -231,6 +242,48 @@
                       "format": "int64",
                       "nullable": true,
                       "description": "Only for STAFF. Id of the organizer that employs them."
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "acceptedTermsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "taxId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessAddress": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessCity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "websiteUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organizerDescription": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "mustChangePassword": {
                       "type": "boolean"
@@ -634,6 +687,48 @@
                               "format": "int64",
                               "nullable": true,
                               "description": "Only for STAFF. Id of the organizer that employs them."
+                            },
+                            "phone": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "birthDate": {
+                              "type": "string",
+                              "format": "date",
+                              "nullable": true
+                            },
+                            "acceptedTermsAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "taxId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "businessName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "businessAddress": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "businessCity": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "websiteUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "organizerDescription": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "jobTitle": {
+                              "type": "string",
+                              "nullable": true
                             },
                             "mustChangePassword": {
                               "type": "boolean"
@@ -1552,6 +1647,48 @@
                       "nullable": true,
                       "description": "Only for STAFF. Id of the organizer that employs them."
                     },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "acceptedTermsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "taxId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessAddress": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessCity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "websiteUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organizerDescription": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "mustChangePassword": {
                       "type": "boolean"
                     },
@@ -1569,6 +1706,260 @@
                       "nullable": true,
                       "description": "Only present in admin listings with `includeDeleted=true`."
                     }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "UNAUTHORIZED",
+                  "message": "Sesión no válida o expirada, inicie sesión de nuevo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Me"
+        ],
+        "operationId": "updateMe",
+        "summary": "Update my profile (name and phone)",
+        "description": "**Role:** any authenticated user.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "status",
+                    "mustChangePassword",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "example": 42
+                    },
+                    "name": {
+                      "type": "string",
+                      "example": "Ana López"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "maxLength": 255
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "BUYER",
+                        "STAFF",
+                        "ORGANIZER",
+                        "ADMIN"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "SUSPENDED"
+                      ]
+                    },
+                    "organizationName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Only for ORGANIZER."
+                    },
+                    "employerId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "nullable": true,
+                      "description": "Only for STAFF. Id of the organizer that employs them."
+                    },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "acceptedTermsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "taxId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessAddress": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessCity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "websiteUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organizerDescription": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "mustChangePassword": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "deletedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Only present in admin listings with `includeDeleted=true`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Por favor llene todos los campos requeridos",
+                  "details": {
+                    "fields": [
+                      {
+                        "field": "title",
+                        "issue": "required"
+                      }
+                    ]
                   }
                 }
               }
@@ -2041,6 +2432,48 @@
                                 "format": "int64",
                                 "nullable": true,
                                 "description": "Only for STAFF. Id of the organizer that employs them."
+                              },
+                              "phone": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "birthDate": {
+                                "type": "string",
+                                "format": "date",
+                                "nullable": true
+                              },
+                              "acceptedTermsAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "taxId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessAddress": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessCity": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "websiteUrl": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "organizerDescription": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "jobTitle": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "mustChangePassword": {
                                 "type": "boolean"
@@ -2525,6 +2958,48 @@
                       "nullable": true,
                       "description": "Only for STAFF. Id of the organizer that employs them."
                     },
+                    "phone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "acceptedTermsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "taxId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessAddress": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "businessCity": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "websiteUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organizerDescription": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "jobTitle": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "mustChangePassword": {
                       "type": "boolean"
                     },
@@ -2902,6 +3377,35 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "taxId": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "businessName": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "businessAddress": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "businessCity": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "websiteUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 255
+                  },
+                  "organizerDescription": {
+                    "type": "string",
+                    "maxLength": 500
                   }
                 }
               },
@@ -2979,6 +3483,48 @@
                           "format": "int64",
                           "nullable": true,
                           "description": "Only for STAFF. Id of the organizer that employs them."
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "birthDate": {
+                          "type": "string",
+                          "format": "date",
+                          "nullable": true
+                        },
+                        "acceptedTermsAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessAddress": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessCity": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "websiteUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "organizerDescription": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "jobTitle": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "mustChangePassword": {
                           "type": "boolean"
@@ -3439,6 +3985,48 @@
                                 "nullable": true,
                                 "description": "Only for STAFF. Id of the organizer that employs them."
                               },
+                              "phone": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "birthDate": {
+                                "type": "string",
+                                "format": "date",
+                                "nullable": true
+                              },
+                              "acceptedTermsAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "taxId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessAddress": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "businessCity": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "websiteUrl": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "organizerDescription": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "jobTitle": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "mustChangePassword": {
                                 "type": "boolean"
                               },
@@ -3657,6 +4245,14 @@
                     "type": "string",
                     "format": "email",
                     "maxLength": 255
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "jobTitle": {
+                    "type": "string",
+                    "maxLength": 80
                   }
                 }
               },
@@ -3733,6 +4329,48 @@
                           "format": "int64",
                           "nullable": true,
                           "description": "Only for STAFF. Id of the organizer that employs them."
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "birthDate": {
+                          "type": "string",
+                          "format": "date",
+                          "nullable": true
+                        },
+                        "acceptedTermsAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessAddress": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "businessCity": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "websiteUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "organizerDescription": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "jobTitle": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "mustChangePassword": {
                           "type": "boolean"
@@ -4185,6 +4823,7 @@
                               "description",
                               "category",
                               "startsAt",
+                              "ageRestriction",
                               "status",
                               "venue",
                               "createdAt",
@@ -4224,6 +4863,33 @@
                               "startsAt": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "doorsOpenAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "endsAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "ageRestriction": {
+                                "type": "string",
+                                "enum": [
+                                  "ALL_AGES",
+                                  "AGE_13_PLUS",
+                                  "AGE_16_PLUS",
+                                  "AGE_18_PLUS"
+                                ]
+                              },
+                              "lineup": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "accessPolicy": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "status": {
                                 "type": "string",
@@ -4277,6 +4943,37 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 120
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120
+                                      },
+                                      "country": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 80
+                                      },
+                                      "postalCode": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 15
+                                      },
+                                      "maxCapacity": {
+                                        "type": "integer",
+                                        "nullable": true,
+                                        "minimum": 1,
+                                        "maximum": 500000
+                                      },
+                                      "contactPhone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                      },
+                                      "accessNotes": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 500
                                       }
                                     }
                                   }
@@ -4475,6 +5172,35 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "Must be in the future."
+                  },
+                  "doorsOpenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "ageRestriction": {
+                    "type": "string",
+                    "enum": [
+                      "ALL_AGES",
+                      "AGE_13_PLUS",
+                      "AGE_16_PLUS",
+                      "AGE_18_PLUS"
+                    ]
+                  },
+                  "lineup": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  },
+                  "accessPolicy": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 1000
                   }
                 }
               },
@@ -4502,6 +5228,7 @@
                     "description",
                     "category",
                     "startsAt",
+                    "ageRestriction",
                     "status",
                     "venue",
                     "createdAt",
@@ -4541,6 +5268,33 @@
                     "startsAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "doorsOpenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ageRestriction": {
+                      "type": "string",
+                      "enum": [
+                        "ALL_AGES",
+                        "AGE_13_PLUS",
+                        "AGE_16_PLUS",
+                        "AGE_18_PLUS"
+                      ]
+                    },
+                    "lineup": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessPolicy": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "status": {
                       "type": "string",
@@ -4594,6 +5348,37 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "state": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 120
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 80
+                            },
+                            "postalCode": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 15
+                            },
+                            "maxCapacity": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 1,
+                              "maximum": 500000
+                            },
+                            "contactPhone": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 20
+                            },
+                            "accessNotes": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 500
                             }
                           }
                         }
@@ -4930,6 +5715,7 @@
                     "description",
                     "category",
                     "startsAt",
+                    "ageRestriction",
                     "status",
                     "venue",
                     "createdAt",
@@ -4969,6 +5755,33 @@
                     "startsAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "doorsOpenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ageRestriction": {
+                      "type": "string",
+                      "enum": [
+                        "ALL_AGES",
+                        "AGE_13_PLUS",
+                        "AGE_16_PLUS",
+                        "AGE_18_PLUS"
+                      ]
+                    },
+                    "lineup": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessPolicy": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "status": {
                       "type": "string",
@@ -5022,6 +5835,37 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "state": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 120
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 80
+                            },
+                            "postalCode": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 15
+                            },
+                            "maxCapacity": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 1,
+                              "maximum": 500000
+                            },
+                            "contactPhone": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 20
+                            },
+                            "accessNotes": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 500
                             }
                           }
                         }
@@ -5181,6 +6025,35 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "Must be in the future."
+                  },
+                  "doorsOpenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "ageRestriction": {
+                    "type": "string",
+                    "enum": [
+                      "ALL_AGES",
+                      "AGE_13_PLUS",
+                      "AGE_16_PLUS",
+                      "AGE_18_PLUS"
+                    ]
+                  },
+                  "lineup": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  },
+                  "accessPolicy": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 1000
                   }
                 }
               }
@@ -5201,6 +6074,7 @@
                     "description",
                     "category",
                     "startsAt",
+                    "ageRestriction",
                     "status",
                     "venue",
                     "createdAt",
@@ -5240,6 +6114,33 @@
                     "startsAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "doorsOpenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ageRestriction": {
+                      "type": "string",
+                      "enum": [
+                        "ALL_AGES",
+                        "AGE_13_PLUS",
+                        "AGE_16_PLUS",
+                        "AGE_18_PLUS"
+                      ]
+                    },
+                    "lineup": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessPolicy": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "status": {
                       "type": "string",
@@ -5293,6 +6194,37 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "state": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 120
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 80
+                            },
+                            "postalCode": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 15
+                            },
+                            "maxCapacity": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 1,
+                              "maximum": 500000
+                            },
+                            "contactPhone": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 20
+                            },
+                            "accessNotes": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 500
                             }
                           }
                         }
@@ -5966,6 +6898,7 @@
                     "description",
                     "category",
                     "startsAt",
+                    "ageRestriction",
                     "status",
                     "venue",
                     "createdAt",
@@ -6005,6 +6938,33 @@
                     "startsAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "doorsOpenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ageRestriction": {
+                      "type": "string",
+                      "enum": [
+                        "ALL_AGES",
+                        "AGE_13_PLUS",
+                        "AGE_16_PLUS",
+                        "AGE_18_PLUS"
+                      ]
+                    },
+                    "lineup": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessPolicy": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "status": {
                       "type": "string",
@@ -6058,6 +7018,37 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "state": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 120
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 80
+                            },
+                            "postalCode": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 15
+                            },
+                            "maxCapacity": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 1,
+                              "maximum": 500000
+                            },
+                            "contactPhone": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 20
+                            },
+                            "accessNotes": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 500
                             }
                           }
                         }
@@ -6687,6 +7678,7 @@
                     "description",
                     "category",
                     "startsAt",
+                    "ageRestriction",
                     "status",
                     "venue",
                     "createdAt",
@@ -6726,6 +7718,33 @@
                     "startsAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "doorsOpenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "ageRestriction": {
+                      "type": "string",
+                      "enum": [
+                        "ALL_AGES",
+                        "AGE_13_PLUS",
+                        "AGE_16_PLUS",
+                        "AGE_18_PLUS"
+                      ]
+                    },
+                    "lineup": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "accessPolicy": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "status": {
                       "type": "string",
@@ -6779,6 +7798,37 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "state": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 120
+                            },
+                            "country": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 80
+                            },
+                            "postalCode": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 15
+                            },
+                            "maxCapacity": {
+                              "type": "integer",
+                              "nullable": true,
+                              "minimum": 1,
+                              "maximum": 500000
+                            },
+                            "contactPhone": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 20
+                            },
+                            "accessNotes": {
+                              "type": "string",
+                              "nullable": true,
+                              "maxLength": 500
                             }
                           }
                         }
@@ -7310,6 +8360,7 @@
                               "description",
                               "category",
                               "startsAt",
+                              "ageRestriction",
                               "status",
                               "venue",
                               "createdAt",
@@ -7349,6 +8400,33 @@
                               "startsAt": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "doorsOpenAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "endsAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "ageRestriction": {
+                                "type": "string",
+                                "enum": [
+                                  "ALL_AGES",
+                                  "AGE_13_PLUS",
+                                  "AGE_16_PLUS",
+                                  "AGE_18_PLUS"
+                                ]
+                              },
+                              "lineup": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "accessPolicy": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "status": {
                                 "type": "string",
@@ -7402,6 +8480,37 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 120
+                                      },
+                                      "state": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120
+                                      },
+                                      "country": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 80
+                                      },
+                                      "postalCode": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 15
+                                      },
+                                      "maxCapacity": {
+                                        "type": "integer",
+                                        "nullable": true,
+                                        "minimum": 1,
+                                        "maximum": 500000
+                                      },
+                                      "contactPhone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 20
+                                      },
+                                      "accessNotes": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 500
                                       }
                                     }
                                   }
@@ -7696,6 +8805,37 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 120
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "maxLength": 120
+                                  },
+                                  "country": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "maxLength": 80
+                                  },
+                                  "postalCode": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "maxLength": 15
+                                  },
+                                  "maxCapacity": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "minimum": 1,
+                                    "maximum": 500000
+                                  },
+                                  "contactPhone": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "maxLength": 20
+                                  },
+                                  "accessNotes": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "maxLength": 500
                                   }
                                 }
                               }
@@ -7886,6 +9026,37 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "state": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 120
+                  },
+                  "country": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 80
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 15
+                  },
+                  "maxCapacity": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 1,
+                    "maximum": 500000
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 20
+                  },
+                  "accessNotes": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
                   }
                 }
               },
@@ -7940,6 +9111,37 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "state": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 120
+                        },
+                        "country": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 80
+                        },
+                        "postalCode": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 15
+                        },
+                        "maxCapacity": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 1,
+                          "maximum": 500000
+                        },
+                        "contactPhone": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 20
+                        },
+                        "accessNotes": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 500
                         }
                       }
                     }
@@ -8246,6 +9448,37 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "state": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 120
+                        },
+                        "country": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 80
+                        },
+                        "postalCode": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 15
+                        },
+                        "maxCapacity": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 1,
+                          "maximum": 500000
+                        },
+                        "contactPhone": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 20
+                        },
+                        "accessNotes": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 500
                         }
                       }
                     }
@@ -8423,6 +9656,37 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "state": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 120
+                  },
+                  "country": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 80
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 15
+                  },
+                  "maxCapacity": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 1,
+                    "maximum": 500000
+                  },
+                  "contactPhone": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 20
+                  },
+                  "accessNotes": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
                   }
                 }
               }
@@ -8472,6 +9736,37 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "state": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 120
+                        },
+                        "country": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 80
+                        },
+                        "postalCode": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 15
+                        },
+                        "maxCapacity": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 1,
+                          "maximum": 500000
+                        },
+                        "contactPhone": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 20
+                        },
+                        "accessNotes": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 500
                         }
                       }
                     }
@@ -8995,6 +10290,14 @@
                         "minimum": 1,
                         "example": 42
                       },
+                      "assignedGate": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "shiftNotes": {
+                        "type": "string",
+                        "nullable": true
+                      },
                       "assignedAt": {
                         "type": "string",
                         "format": "date-time"
@@ -9194,6 +10497,28 @@
         "operationId": "assignEventStaff",
         "summary": "Assign one of my staff to my event",
         "description": "**Role:** ORGANIZER (owner of the event). The user must have role STAFF, status ACTIVE and\n`employerId` = caller (checked with IdentityService `GET /internal/users/{userId}`).\nIdempotent: assigning twice returns 200.\n",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "assignedGate": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 80
+                  },
+                  "shiftNotes": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 255
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Staff member assigned.",
@@ -9218,6 +10543,14 @@
                       "format": "int64",
                       "minimum": 1,
                       "example": 42
+                    },
+                    "assignedGate": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "shiftNotes": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "assignedAt": {
                       "type": "string",
@@ -9605,6 +10938,7 @@
                       "description",
                       "category",
                       "startsAt",
+                      "ageRestriction",
                       "status",
                       "venue",
                       "createdAt",
@@ -9644,6 +10978,33 @@
                       "startsAt": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "doorsOpenAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                      },
+                      "endsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                      },
+                      "ageRestriction": {
+                        "type": "string",
+                        "enum": [
+                          "ALL_AGES",
+                          "AGE_13_PLUS",
+                          "AGE_16_PLUS",
+                          "AGE_18_PLUS"
+                        ]
+                      },
+                      "lineup": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "accessPolicy": {
+                        "type": "string",
+                        "nullable": true
                       },
                       "status": {
                         "type": "string",
@@ -9697,6 +11058,37 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 120
+                              },
+                              "state": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 120
+                              },
+                              "country": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 80
+                              },
+                              "postalCode": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 15
+                              },
+                              "maxCapacity": {
+                                "type": "integer",
+                                "nullable": true,
+                                "minimum": 1,
+                                "maximum": 500000
+                              },
+                              "contactPhone": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 20
+                              },
+                              "accessNotes": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 500
                               }
                             }
                           }
@@ -14676,6 +16068,25 @@
                           "pattern": "^\\d+\\.\\d{2}$",
                           "example": "1500.00"
                         },
+                        "subtotal": {
+                          "nullable": true,
+                          "type": "string",
+                          "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "example": "1500.00"
+                        },
+                        "serviceFee": {
+                          "type": "string",
+                          "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "example": "1500.00"
+                        },
+                        "taxAmount": {
+                          "type": "string",
+                          "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "example": "1500.00"
+                        },
                         "currency": {
                           "type": "string",
                           "enum": [
@@ -14697,6 +16108,7 @@
                         "status": {
                           "type": "string",
                           "enum": [
+                            "CHECKOUT_PENDING",
                             "PAID",
                             "DECLINED"
                           ]
@@ -15384,6 +16796,788 @@
         ]
       }
     },
+    "/api/v1/purchases/checkout-session": {
+      "post": {
+        "tags": [
+          "Purchases"
+        ],
+        "operationId": "createCheckoutSession",
+        "summary": "Create a Stripe Checkout Session on the server",
+        "description": "**Role:** BUYER (owner of the ACTIVE reservation).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reservationId"
+                ],
+                "properties": {
+                  "reservationId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "example": 42
+                  },
+                  "successUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "cancelUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Checkout session created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "purchaseId",
+                    "reservationId",
+                    "checkoutSessionId",
+                    "checkoutUrl",
+                    "expiresAt",
+                    "total",
+                    "currency"
+                  ],
+                  "properties": {
+                    "purchaseId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "example": 42
+                    },
+                    "reservationId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "example": 42
+                    },
+                    "checkoutSessionId": {
+                      "type": "string"
+                    },
+                    "checkoutUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "total": {
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "subtotal": {
+                      "nullable": true,
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "serviceFee": {
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "taxAmount": {
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "MXN"
+                      ],
+                      "example": "MXN"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "VALIDATION_ERROR",
+                  "message": "Por favor llene todos los campos requeridos",
+                  "details": {
+                    "fields": [
+                      {
+                        "field": "title",
+                        "issue": "required"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "UNAUTHORIZED",
+                  "message": "Sesión no válida o expirada, inicie sesión de nuevo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have the required role or does not own the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "message": "No tiene permisos para realizar esta acción"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Recurso no encontrado"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Reservation is not active or already paid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Reservation expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A downstream service is not reachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "message": "Servicio temporalmente inactivo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/purchases/checkout-session/{sessionId}/verify": {
+      "parameters": [
+        {
+          "name": "sessionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Purchases"
+        ],
+        "operationId": "verifyCheckoutSession",
+        "summary": "Verify Stripe Checkout Session payment and issue tickets",
+        "description": "**Role:** BUYER (owner).",
+        "responses": {
+          "200": {
+            "description": "Purchase confirmed or still pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "purchase",
+                        "ticketIssuance",
+                        "ticketIds"
+                      ],
+                      "properties": {
+                        "purchase": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "reservationId",
+                            "userId",
+                            "eventId",
+                            "total",
+                            "currency",
+                            "paymentProvider",
+                            "paymentReference",
+                            "status",
+                            "failedAttempts",
+                            "createdAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "format": "int64",
+                              "minimum": 1,
+                              "example": 42
+                            },
+                            "reservationId": {
+                              "type": "integer",
+                              "format": "int64",
+                              "minimum": 1,
+                              "example": 42
+                            },
+                            "userId": {
+                              "type": "integer",
+                              "format": "int64",
+                              "minimum": 1,
+                              "example": 42
+                            },
+                            "eventId": {
+                              "type": "integer",
+                              "format": "int64",
+                              "minimum": 1,
+                              "example": 42
+                            },
+                            "total": {
+                              "type": "string",
+                              "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "example": "1500.00"
+                            },
+                            "subtotal": {
+                              "nullable": true,
+                              "type": "string",
+                              "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "example": "1500.00"
+                            },
+                            "serviceFee": {
+                              "type": "string",
+                              "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "example": "1500.00"
+                            },
+                            "taxAmount": {
+                              "type": "string",
+                              "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "example": "1500.00"
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "MXN"
+                              ],
+                              "example": "MXN"
+                            },
+                            "paymentProvider": {
+                              "type": "string",
+                              "description": "Provider that processed the charge (value of PAYMENT_PROVIDER).",
+                              "example": "stripe"
+                            },
+                            "paymentReference": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "The provider's id for the charge. Null if the provider gave none.",
+                              "example": "pi_3Q0aBcDeFgHiJkLm"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "CHECKOUT_PENDING",
+                                "PAID",
+                                "DECLINED"
+                              ]
+                            },
+                            "failedAttempts": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "Declined charges for this reservation so far (max PAYMENT_MAX_ATTEMPTS, default 3)."
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        "ticketIssuance": {
+                          "type": "string",
+                          "enum": [
+                            "ISSUED",
+                            "PENDING"
+                          ],
+                          "description": "PENDING when TicketService failed and the issue call was queued for retry (CU-09 EX1).\nInternally the purchase moves to a FAILED issuance state once `TICKET_RETRY_MAX_ATTEMPTS`\nretries are exhausted (logged for manual review). The API does not expose FAILED:\n`ticketIssuance` only appears in this response, which always says ISSUED or PENDING,\nand `GET /purchases/me` and `GET /purchases/{purchaseId}` do not include it.\n"
+                        },
+                        "ticketIds": {
+                          "type": "array",
+                          "description": "Empty when `ticketIssuance` is PENDING.",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "purchaseId",
+                        "status"
+                      ],
+                      "properties": {
+                        "purchaseId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 1,
+                          "example": 42
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "CHECKOUT_PENDING"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "UNAUTHORIZED",
+                  "message": "Sesión no válida o expirada, inicie sesión de nuevo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user does not have the required role or does not own the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "message": "No tiene permisos para realizar esta acción"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Recurso no encontrado"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A downstream service is not reachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients branch on this, never on `message`.",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message in Spanish, ready to show in the UI.",
+                      "example": "Por favor llene todos los campos requeridos"
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional extra data (invalid fields, unavailable seats, etc.).",
+                      "additionalProperties": true,
+                      "example": {
+                        "fields": [
+                          {
+                            "field": "title",
+                            "issue": "required"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "code": "SERVICE_UNAVAILABLE",
+                  "message": "Servicio temporalmente inactivo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/purchases/me": {
       "get": {
         "tags": [
@@ -15503,6 +17697,25 @@
                                 "pattern": "^\\d+\\.\\d{2}$",
                                 "example": "1500.00"
                               },
+                              "subtotal": {
+                                "nullable": true,
+                                "type": "string",
+                                "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                                "pattern": "^\\d+\\.\\d{2}$",
+                                "example": "1500.00"
+                              },
+                              "serviceFee": {
+                                "type": "string",
+                                "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                                "pattern": "^\\d+\\.\\d{2}$",
+                                "example": "1500.00"
+                              },
+                              "taxAmount": {
+                                "type": "string",
+                                "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                                "pattern": "^\\d+\\.\\d{2}$",
+                                "example": "1500.00"
+                              },
                               "currency": {
                                 "type": "string",
                                 "enum": [
@@ -15524,6 +17737,7 @@
                               "status": {
                                 "type": "string",
                                 "enum": [
+                                  "CHECKOUT_PENDING",
                                   "PAID",
                                   "DECLINED"
                                 ]
@@ -15713,6 +17927,25 @@
                       "pattern": "^\\d+\\.\\d{2}$",
                       "example": "1500.00"
                     },
+                    "subtotal": {
+                      "nullable": true,
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "serviceFee": {
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
+                    "taxAmount": {
+                      "type": "string",
+                      "description": "Decimal amount with two decimals, sent as a string to avoid floating point errors.",
+                      "pattern": "^\\d+\\.\\d{2}$",
+                      "example": "1500.00"
+                    },
                     "currency": {
                       "type": "string",
                       "enum": [
@@ -15734,6 +17967,7 @@
                     "status": {
                       "type": "string",
                       "enum": [
+                        "CHECKOUT_PENDING",
                         "PAID",
                         "DECLINED"
                       ]
@@ -16404,6 +18638,10 @@
                                   "CANCELLED"
                                 ]
                               },
+                              "accessGate": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "usedAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -16705,6 +18943,10 @@
                         "USED",
                         "CANCELLED"
                       ]
+                    },
+                    "accessGate": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "usedAt": {
                       "type": "string",

@@ -208,6 +208,95 @@ paths:
                     code: SERVICE_UNAVAILABLE
                     message: Servicio temporalmente inactivo
 
+  /purchases/checkout-session:
+    post:
+      tags: [Purchases]
+      operationId: createCheckoutSession
+      summary: Create a Stripe Checkout Session on the server
+      description: '**Role:** BUYER (owner of the ACTIVE reservation).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservationId]
+              properties:
+                reservationId:
+                  $ref: './common.yaml#/components/schemas/Id'
+                successUrl:
+                  type: string
+                  format: uri
+                cancelUrl:
+                  type: string
+                  format: uri
+      responses:
+        '201':
+          description: Checkout session created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSessionResponse'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: Reservation is not active or already paid.
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '410':
+          description: Reservation expired.
+          content:
+            application/json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Error'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
+  /purchases/checkout-session/{sessionId}/verify:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Purchases]
+      operationId: verifyCheckoutSession
+      summary: Verify Stripe Checkout Session payment and issue tickets
+      description: '**Role:** BUYER (owner).'
+      responses:
+        '200':
+          description: Purchase confirmed or still pending.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PurchaseResult'
+                  - type: object
+                    required: [purchaseId, status]
+                    properties:
+                      purchaseId:
+                        $ref: './common.yaml#/components/schemas/Id'
+                      status:
+                        type: string
+                        enum: [CHECKOUT_PENDING]
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
   /purchases/me:
     get:
       tags: [Purchases]
@@ -427,7 +516,34 @@ components:
               enum: [RESERVATION_NOT_ACTIVE]
     PurchaseStatus:
       type: string
-      enum: [PAID, DECLINED]
+      enum: [CHECKOUT_PENDING, PAID, DECLINED]
+    CheckoutSessionResponse:
+      type: object
+      required: [purchaseId, reservationId, checkoutSessionId, checkoutUrl, expiresAt, total, currency]
+      properties:
+        purchaseId:
+          $ref: './common.yaml#/components/schemas/Id'
+        reservationId:
+          $ref: './common.yaml#/components/schemas/Id'
+        checkoutSessionId:
+          type: string
+        checkoutUrl:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        total:
+          $ref: './common.yaml#/components/schemas/Money'
+        subtotal:
+          $ref: './common.yaml#/components/schemas/Money'
+          nullable: true
+        serviceFee:
+          $ref: './common.yaml#/components/schemas/Money'
+        taxAmount:
+          $ref: './common.yaml#/components/schemas/Money'
+        currency:
+          $ref: './common.yaml#/components/schemas/Currency'
     ProcessPurchaseRequest:
       type: object
       required: [reservationId, paymentMethodToken]
@@ -455,6 +571,13 @@ components:
         eventId:
           $ref: './common.yaml#/components/schemas/Id'
         total:
+          $ref: './common.yaml#/components/schemas/Money'
+        subtotal:
+          $ref: './common.yaml#/components/schemas/Money'
+          nullable: true
+        serviceFee:
+          $ref: './common.yaml#/components/schemas/Money'
+        taxAmount:
           $ref: './common.yaml#/components/schemas/Money'
         currency:
           $ref: './common.yaml#/components/schemas/Currency'

@@ -1,4 +1,6 @@
 export const REQUIRED_COLUMNS = [
+  { table: 'purchases', column: 'status', includes: ["'CHECKOUT_PENDING'"] },
+  { table: 'purchases', column: 'checkout_session_id', includes: [] },
   { table: 'purchases', column: 'ticket_issuance', includes: ["'FAILED'"] },
   { table: 'payment_attempts', column: 'status', includes: ["'RECOVERY_FAILED'"] },
   { table: 'payment_attempts', column: 'recovery_attempts', includes: [] },

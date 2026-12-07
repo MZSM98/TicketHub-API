@@ -29,6 +29,23 @@ const ZONE_RULES = {
 
 const SEAT_INSERT_CHUNK = 1000;
 
+async function checkVenueCapacity(event, newCapacity, excludeZoneId = null, conn = undefined) {
+  const maxCapacity = event?.venue?.maxCapacity;
+  if (maxCapacity == null) return;
+  const rows = await query('SELECT id, capacity FROM zones WHERE event_id = ?', [event.id], conn);
+  const currentTotal = rows
+    .filter((r) => r.id !== excludeZoneId)
+    .reduce((sum, r) => sum + r.capacity, 0);
+  if (currentTotal + newCapacity > maxCapacity) {
+    throw new HttpError(
+      409,
+      'VENUE_CAPACITY_EXCEEDED',
+      'La suma de capacidades de las zonas excede el aforo máximo del recinto',
+      { maxCapacity, currentTotal, requested: newCapacity },
+    );
+  }
+}
+
 router.get('/events/:eventId/availability', async (req, res) => {
   const event = await visibleEvent(parseId(req.params.eventId, eventNotFound));
   await expireDue();
@@ -72,6 +89,7 @@ router.post('/events/:eventId/zones', ...organizer, async (req, res) => {
   const event = await ownedEvent(req);
   if (event.status === 'CANCELLED') throw eventNotEditable(event.status);
   const body = validate(req.body, ZONE_RULES);
+  await checkVenueCapacity(event, body.capacity);
   const result = await query(
     'INSERT INTO zones (event_id, name, type, price, capacity) VALUES (?, ?, ?, ?, ?)',
     [event.id, body.name, body.type, body.price, body.capacity],
@@ -104,6 +122,7 @@ router.put('/zones/:zoneId', ...organizer, async (req, res) => {
       if (committed > 0) return zoneHasSales();
       await query('DELETE FROM seats WHERE zone_id = ?', [zone.id], conn);
     }
+    await checkVenueCapacity(event, body.capacity, zone.id, conn);
     await query(
       'UPDATE zones SET name = ?, price = ?, capacity = ? WHERE id = ?',
       [body.name, body.price, body.capacity, zone.id],

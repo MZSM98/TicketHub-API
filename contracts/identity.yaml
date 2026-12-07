@@ -231,6 +231,37 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
+    patch:
+      tags: [Me]
+      operationId: updateMe
+      summary: Update my profile (name and phone)
+      description: '**Role:** any authenticated user.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                phone:
+                  type: string
+                  nullable: true
+                  maxLength: 20
+      responses:
+        '200':
+          description: Updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: './common.yaml#/components/responses/ValidationError'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
 
   /users/me/password:
     put:
@@ -670,6 +701,14 @@ components:
           $ref: '#/components/schemas/Email'
         password:
           $ref: '#/components/schemas/Password'
+        phone:
+          type: string
+          maxLength: 20
+        birthDate:
+          type: string
+          format: date
+        acceptedTerms:
+          type: boolean
     LoginRequest:
       type: object
       required: [email, password]
@@ -741,6 +780,28 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        phone:
+          type: string
+          maxLength: 20
+        taxId:
+          type: string
+          maxLength: 20
+        businessName:
+          type: string
+          maxLength: 200
+        businessAddress:
+          type: string
+          maxLength: 255
+        businessCity:
+          type: string
+          maxLength: 120
+        websiteUrl:
+          type: string
+          format: uri
+          maxLength: 255
+        organizerDescription:
+          type: string
+          maxLength: 500
     RegisterStaffRequest:
       type: object
       required: [name, email]
@@ -751,6 +812,12 @@ components:
           maxLength: 120
         email:
           $ref: '#/components/schemas/Email'
+        phone:
+          type: string
+          maxLength: 20
+        jobTitle:
+          type: string
+          maxLength: 80
     CreatedWithEmailResponse:
       type: object
       required: [user, credentialsEmailSent]
@@ -784,6 +851,38 @@ components:
           format: int64
           nullable: true
           description: Only for STAFF. Id of the organizer that employs them.
+        phone:
+          type: string
+          nullable: true
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        acceptedTermsAt:
+          type: string
+          format: date-time
+          nullable: true
+        taxId:
+          type: string
+          nullable: true
+        businessName:
+          type: string
+          nullable: true
+        businessAddress:
+          type: string
+          nullable: true
+        businessCity:
+          type: string
+          nullable: true
+        websiteUrl:
+          type: string
+          nullable: true
+        organizerDescription:
+          type: string
+          nullable: true
+        jobTitle:
+          type: string
+          nullable: true
         mustChangePassword:
           type: boolean
         createdAt:

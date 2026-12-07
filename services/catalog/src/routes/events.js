@@ -14,6 +14,7 @@ import {
   validate,
 } from '@tickethub/common/http';
 import {
+  AGE_RESTRICTIONS,
   CATEGORIES,
   EVENT_SELECT,
   eventNotFound,
@@ -47,7 +48,32 @@ const EVENT_RULES = {
     future: true,
     messages: { not_in_future: 'La fecha del evento debe ser futura' },
   },
+  doorsOpenAt: { type: 'date-time' },
+  endsAt: { type: 'date-time' },
+  ageRestriction: { type: 'string', enum: AGE_RESTRICTIONS },
+  lineup: { type: 'string', trim: true, maxLength: 500 },
+  accessPolicy: { type: 'string', trim: true, maxLength: 1000 },
 };
+
+function validateEventInput(raw) {
+  const body = validate(raw, EVENT_RULES);
+  const fields = [];
+  if (body.doorsOpenAt && body.doorsOpenAt.getTime() > body.startsAt.getTime()) {
+    fields.push({ field: 'doorsOpenAt', issue: 'invalid_value' });
+  }
+  if (body.endsAt && body.endsAt.getTime() <= body.startsAt.getTime()) {
+    fields.push({ field: 'endsAt', issue: 'invalid_value' });
+  }
+  if (fields.length > 0) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      { fields },
+    );
+  }
+  return body;
+}
 
 const TRANSITIONS = { DRAFT: ['PUBLISHED', 'CANCELLED'], PUBLISHED: ['CANCELLED'], CANCELLED: [] };
 
@@ -108,12 +134,15 @@ router.get('/events', async (req, res) => {
 });
 
 router.post('/events', ...organizer, async (req, res) => {
-  const body = validate(req.body, EVENT_RULES);
+  const body = validateEventInput(req.body);
   let result;
   try {
     result = await query(
-      `INSERT INTO events (organizer_id, venue_id, title, description, category, starts_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO events (
+         organizer_id, venue_id, title, description, category, starts_at,
+         doors_open_at, ends_at, age_restriction, lineup, access_policy
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         req.auth.userId,
         body.venueId,
@@ -121,6 +150,11 @@ router.post('/events', ...organizer, async (req, res) => {
         body.description,
         body.category,
         toSeconds(body.startsAt),
+        body.doorsOpenAt ? toSeconds(body.doorsOpenAt) : null,
+        body.endsAt ? toSeconds(body.endsAt) : null,
+        body.ageRestriction ?? 'ALL_AGES',
+        body.lineup ?? null,
+        body.accessPolicy ?? null,
       ],
     );
   } catch (err) {
@@ -148,18 +182,25 @@ router.get('/events/:eventId', optionalAuth, async (req, res) => {
 router.put('/events/:eventId', ...organizer, async (req, res) => {
   const event = await ownedEvent(req);
   if (event.status === 'CANCELLED') throw invalidEventState(event.status);
-  const body = validate(req.body, EVENT_RULES);
+  const body = validateEventInput(req.body);
   let result;
   try {
     result = await query(
-      `UPDATE events SET venue_id = ?, title = ?, description = ?, category = ?, starts_at = ?
-       WHERE id = ? AND status <> 'CANCELLED'`,
+      `UPDATE events
+          SET venue_id = ?, title = ?, description = ?, category = ?, starts_at = ?,
+              doors_open_at = ?, ends_at = ?, age_restriction = ?, lineup = ?, access_policy = ?
+        WHERE id = ? AND status <> 'CANCELLED'`,
       [
         body.venueId,
         body.title,
         body.description,
         body.category,
         toSeconds(body.startsAt),
+        body.doorsOpenAt ? toSeconds(body.doorsOpenAt) : null,
+        body.endsAt ? toSeconds(body.endsAt) : null,
+        body.ageRestriction ?? 'ALL_AGES',
+        body.lineup ?? null,
+        body.accessPolicy ?? null,
         event.id,
       ],
     );

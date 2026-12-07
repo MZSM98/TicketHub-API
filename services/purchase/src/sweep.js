@@ -10,7 +10,9 @@ import {
   undoAttempt,
   voidDeclinedCapture,
 } from './attempts.js';
+import { reconcileCheckoutRow } from './checkout.js';
 import { config } from './config.js';
+import { PURCHASE_COLUMNS } from './purchases.js';
 import { getReservation, releaseReservation } from './services.js';
 import { issueFor } from './tickets.js';
 
@@ -73,6 +75,22 @@ export async function sweepPayments() {
         await reconcile(row);
       } catch (err) {
         console.error(`Conciliación del intento ${row.id} falló: ${err.message}`);
+      }
+    }
+    const checkoutRows = await query(
+      `SELECT ${PURCHASE_COLUMNS}
+         FROM purchases
+        WHERE status = 'CHECKOUT_PENDING'
+          AND checkout_session_id IS NOT NULL
+          AND updated_at < DATE_SUB(NOW(3), INTERVAL ? SECOND)
+        ORDER BY updated_at LIMIT 50`,
+      [config.reconcileAfterSeconds],
+    );
+    for (const row of checkoutRows) {
+      try {
+        await reconcileCheckoutRow(row);
+      } catch (err) {
+        console.error(`Conciliación de checkout ${row.id} falló: ${err.message}`);
       }
     }
   } catch (err) {

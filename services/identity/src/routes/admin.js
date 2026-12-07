@@ -131,11 +131,25 @@ router.post('/admin/organizers', async (req, res) => {
     name: { type: 'string', required: true, trim: true, minLength: 1, maxLength: 120 },
     email: { type: 'string', required: true, trim: true, maxLength: 255, format: 'email' },
     organizationName: { type: 'string', required: true, trim: true, minLength: 1, maxLength: 160 },
+    phone: { type: 'string', trim: true, maxLength: 20 },
+    taxId: { type: 'string', trim: true, maxLength: 20 },
+    businessName: { type: 'string', trim: true, maxLength: 200 },
+    businessAddress: { type: 'string', trim: true, maxLength: 255 },
+    businessCity: { type: 'string', trim: true, maxLength: 120 },
+    websiteUrl: { type: 'string', trim: true, maxLength: 255, pattern: /^https?:\/\/.+/i },
+    organizerDescription: { type: 'string', trim: true, maxLength: 500 },
   });
   const result = await createWithEmailedCredentials({
     name: body.name,
     email: body.email.toLowerCase(),
     organizationName: body.organizationName,
+    phone: body.phone ?? null,
+    taxId: body.taxId ?? null,
+    businessName: body.businessName ?? null,
+    businessAddress: body.businessAddress ?? null,
+    businessCity: body.businessCity ?? null,
+    websiteUrl: body.websiteUrl ?? null,
+    organizerDescription: body.organizerDescription ?? null,
     role: 'ORGANIZER',
   });
   res.status(201).json(result);

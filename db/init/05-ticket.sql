@@ -12,6 +12,7 @@ CREATE TABLE tickets (
   seat_id      BIGINT UNSIGNED NULL COMMENT 'seats.id de InventoryService; NULL en zona GENERAL',
   signed_token VARCHAR(2048)   NOT NULL COMMENT 'JWS HS256 {tid, eid} que va en el QR',
   qr_key       VARCHAR(255)    NOT NULL COMMENT 'PNG en MinIO',
+  access_gate  VARCHAR(80)     NULL COMMENT 'Puerta de acceso sugerida',
   status       ENUM('VALID', 'USED', 'CANCELLED') NOT NULL DEFAULT 'VALID',
   used_at      DATETIME        NULL,
   validated_by BIGINT UNSIGNED NULL COMMENT 'users.id (STAFF) que lo escaneó',

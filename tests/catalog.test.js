@@ -106,7 +106,10 @@ describe('CatalogService (catalog.yaml)', () => {
         token: s.orgA.token,
         body: { ...venue, name: `  ${venue.name}  ` },
       });
-      assert.deepEqual(created, { id: created.id, ...venue });
+      assert.deepEqual(
+        { id: created.id, name: created.name, address: created.address, city: created.city },
+        { id: created.id, ...venue },
+      );
       s.venue = created;
       const byAdmin = await expectContract('POST', '/venues', 201, {
         token: s.admin,

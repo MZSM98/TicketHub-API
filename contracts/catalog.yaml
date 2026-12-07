@@ -683,6 +683,21 @@ paths:
         **Role:** ORGANIZER (owner of the event). The user must have role STAFF, status ACTIVE and
         `employerId` = caller (checked with IdentityService `GET /internal/users/{userId}`).
         Idempotent: assigning twice returns 200.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assignedGate:
+                  type: string
+                  nullable: true
+                  maxLength: 80
+                shiftNotes:
+                  type: string
+                  nullable: true
+                  maxLength: 255
       responses:
         '200':
           description: Staff member assigned.
@@ -971,6 +986,31 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        state:
+          type: string
+          nullable: true
+          maxLength: 120
+        country:
+          type: string
+          nullable: true
+          maxLength: 80
+        postalCode:
+          type: string
+          nullable: true
+          maxLength: 15
+        maxCapacity:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 500000
+        contactPhone:
+          type: string
+          nullable: true
+          maxLength: 20
+        accessNotes:
+          type: string
+          nullable: true
+          maxLength: 500
     Venue:
       allOf:
         - type: object
@@ -1009,9 +1049,28 @@ components:
           type: string
           format: date-time
           description: Must be in the future.
+        doorsOpenAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        ageRestriction:
+          type: string
+          enum: [ALL_AGES, AGE_13_PLUS, AGE_16_PLUS, AGE_18_PLUS]
+        lineup:
+          type: string
+          nullable: true
+          maxLength: 500
+        accessPolicy:
+          type: string
+          nullable: true
+          maxLength: 1000
     Event:
       type: object
-      required: [id, organizerId, title, description, category, startsAt, status, venue, createdAt, updatedAt]
+      required: [id, organizerId, title, description, category, startsAt, ageRestriction, status, venue, createdAt, updatedAt]
       properties:
         id:
           $ref: './common.yaml#/components/schemas/Id'
@@ -1026,6 +1085,23 @@ components:
         startsAt:
           type: string
           format: date-time
+        doorsOpenAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        ageRestriction:
+          type: string
+          enum: [ALL_AGES, AGE_13_PLUS, AGE_16_PLUS, AGE_18_PLUS]
+        lineup:
+          type: string
+          nullable: true
+        accessPolicy:
+          type: string
+          nullable: true
         status:
           $ref: '#/components/schemas/EventStatus'
         posterUrl:
@@ -1063,6 +1139,12 @@ components:
           $ref: './common.yaml#/components/schemas/Id'
         userId:
           $ref: './common.yaml#/components/schemas/Id'
+        assignedGate:
+          type: string
+          nullable: true
+        shiftNotes:
+          type: string
+          nullable: true
         assignedAt:
           type: string
           format: date-time
