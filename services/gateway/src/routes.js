@@ -24,7 +24,7 @@ export function resolveService(path) {
 // Todo lo que no aparece aquí requiere un access token válido.
 const PUBLIC = [
   ['GET', /^\/health\/?$/],
-  ['POST', /^\/auth\/(register|login|refresh|logout)\/?$/],
+  ['POST', /^\/auth\/(register|login|refresh|logout|forgot-password|reset-password)\/?$/],
   ['GET', /^\/events\/?$/],
   ['GET', new RegExp(`^/events/${ID}/availability/?$`)],
   ['GET', new RegExp(`^/zones/${ID}/seats/?$`)],

@@ -2,11 +2,13 @@
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { query, transaction } from '@tickethub/common/db';
 import { HttpError, validate } from '@tickethub/common/http';
+import { sendPasswordResetEmail } from '../mail.js';
 import { NEW_PASSWORD_RULE } from '../passwords.js';
-import { hashToken, issueTokenPair } from '../tokens.js';
+import { hashToken, issueTokenPair, revokeAllRefreshTokens } from '../tokens.js';
 import { hashPassword, insertUser, toUser, USER_COLUMNS } from '../users.js';
 
 export const router = Router();
@@ -98,5 +100,62 @@ router.post('/auth/logout', async (req, res) => {
     'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ? AND revoked_at IS NULL',
     [hashToken(refreshToken)],
   );
+  res.status(204).end();
+});
+
+const resetSecretFor = (passwordHash) => `${config.jwtSecret}:${passwordHash}`;
+const invalidResetToken = () =>
+  new HttpError(
+    401,
+    'INVALID_RESET_TOKEN',
+    'El código o enlace de recuperación es inválido o expiró',
+  );
+
+router.post('/auth/forgot-password', async (req, res) => {
+  const body = validate(req.body, { email: EMAIL });
+  const [row] = await query(`SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = ?`, [
+    body.email.toLowerCase(),
+  ]);
+  if (row && !row.deleted_at && row.status !== 'SUSPENDED') {
+    const resetToken = jwt.sign(
+      { sub: String(row.id), purpose: 'password_reset' },
+      resetSecretFor(row.password_hash),
+      { algorithm: 'HS256', expiresIn: 900 },
+    );
+    await sendPasswordResetEmail({ to: row.email, name: row.name, resetToken });
+  }
+  res.json({
+    message: 'Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña',
+  });
+});
+
+router.post('/auth/reset-password', async (req, res) => {
+  const body = validate(req.body, {
+    email: EMAIL,
+    token: { type: 'string', required: true, trim: true, minLength: 10, maxLength: 1024 },
+    newPassword: NEW_PASSWORD_RULE,
+  });
+  const [row] = await query(`SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = ?`, [
+    body.email.toLowerCase(),
+  ]);
+  if (!row || row.deleted_at || row.status === 'SUSPENDED') throw invalidResetToken();
+  let payload;
+  try {
+    payload = jwt.verify(body.token, resetSecretFor(row.password_hash), { algorithms: ['HS256'] });
+  } catch {
+    throw invalidResetToken();
+  }
+  if (payload?.purpose !== 'password_reset' || Number(payload?.sub) !== row.id) {
+    throw invalidResetToken();
+  }
+  const newHash = await hashPassword(body.newPassword);
+  await transaction(async (conn) => {
+    await query(
+      'UPDATE users SET password_hash = ?, must_change_password = FALSE WHERE id = ?',
+      [newHash, row.id],
+      conn,
+    );
+    await revokeAllRefreshTokens(row.id, conn, null);
+  });
   res.status(204).end();
 });
