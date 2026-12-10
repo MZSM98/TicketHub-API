@@ -22,7 +22,7 @@ jobs:
           node-version: '20'
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Preparar .env de pruebas
         run: |

@@ -34,6 +34,16 @@ function renderEmailHtml({ name, intro, boxTitle, items, note }) {
     ? '<img src="cid:tickethub-logo" alt="TicketHub" width="140" style="display:block;margin:0 auto 20px;height:auto;" />'
     : '<h2 style="margin:0 0 20px;text-align:center;color:#242B2E;font-family:Arial,sans-serif;">TicketHub</h2>';
 
+  const itemStyle = (code, mono) => {
+    if (code) {
+      return "padding:14px 12px;font-size:28px;font-weight:700;text-align:center;letter-spacing:8px;font-family:'Courier New',Courier,monospace;";
+    }
+    const monoStyle = mono
+      ? "font-family:'Courier New',Courier,monospace;letter-spacing:0.3px;"
+      : '';
+    return `padding:10px 12px;font-size:14px;font-weight:600;word-break:break-all;${monoStyle}`;
+  };
+
   const rowsHtml = items
     .map(
       ({ label, value, mono, code }) => `
@@ -42,11 +52,7 @@ function renderEmailHtml({ name, intro, boxTitle, items, note }) {
         </tr>
         <tr>
           <td style="padding:0 0 12px;">
-            <div style="background-color:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;color:#0F172A;${
-              code
-                ? "padding:14px 12px;font-size:28px;font-weight:700;text-align:center;letter-spacing:8px;font-family:'Courier New',Courier,monospace;"
-                : `padding:10px 12px;font-size:14px;font-weight:600;word-break:break-all;${mono ? "font-family:'Courier New',Courier,monospace;letter-spacing:0.3px;" : ''}`
-            }">
+            <div style="background-color:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;color:#0F172A;${itemStyle(code, mono)}">
               ${escapeHtml(value)}
             </div>
           </td>

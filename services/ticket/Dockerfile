@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY services/common/package.json services/common/
 COPY services/ticket/package.json services/ticket/
-RUN npm ci --omit=dev --workspace services/common --workspace services/ticket --include-workspace-root=false \
+RUN npm ci --omit=dev --ignore-scripts --workspace services/common --workspace services/ticket --include-workspace-root=false \
   && npm cache clean --force
 
 COPY services/common/src services/common/src
