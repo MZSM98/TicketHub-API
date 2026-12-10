@@ -15,6 +15,7 @@ import {
   INTERNAL_TOKEN,
   jwtPayload,
   login,
+  MAILPIT,
   temporaryPasswordFrom,
 } from './helpers.js';
 
@@ -434,5 +435,45 @@ describe('IdentityService (identity.yaml)', () => {
     const sum = Object.values(stats.body.byRole).reduce((a, b) => a + b, 0);
     assert.equal(stats.body.total, sum);
     assert.ok(stats.body.byRole.ADMIN >= 1 && stats.body.byRole.STAFF >= 1);
+  });
+
+  test('POST /auth/forgot-password + /auth/reset-password: token de un solo uso y revoca sesiones', async () => {
+    const resetEmail = email('reset-user');
+    await expectContract('POST', '/auth/register', 201, {
+      body: { name: 'Usuario Reset', email: resetEmail, password: 'Password123!' },
+    });
+    const sessionBefore = await login(resetEmail, 'Password123!');
+
+    await expectContract('POST', '/auth/forgot-password', 200, {
+      body: { email: 'no-existe@example.com' },
+    });
+    await expectContract('POST', '/auth/forgot-password', 200, {
+      body: { email: resetEmail },
+    });
+
+    const msg = await findEmail(resetEmail);
+    const mailRes = await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`);
+    const mailJson = await mailRes.json();
+    const match = /Token de recuperación: (\S+)/.exec(mailJson.Text ?? '');
+    assert.ok(match, 'El correo debe incluir el token de recuperación');
+    assert.match(mailJson.HTML ?? '', /cid:tickethub-logo/);
+    const resetToken = match[1];
+
+    await expectContract('POST', '/auth/reset-password', 204, {
+      body: { email: resetEmail, token: resetToken, newPassword: 'ResetOk!2026' },
+    });
+
+    const reused = await expectContract('POST', '/auth/reset-password', 401, {
+      body: { email: resetEmail, token: resetToken, newPassword: 'OtraPassword!2026' },
+    });
+    assert.equal(reused.code, 'INVALID_RESET_TOKEN');
+
+    const refreshed = await call('POST', '/auth/refresh', {
+      body: { refreshToken: sessionBefore.refreshToken },
+    });
+    assert.equal(refreshed.res.status, 401);
+
+    const logged = await login(resetEmail, 'ResetOk!2026');
+    assert.ok(logged.accessToken);
   });
 });
