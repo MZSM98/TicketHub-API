@@ -15,6 +15,7 @@ import {
   INTERNAL_TOKEN,
   jwtPayload,
   login,
+  MAILPIT,
   temporaryPasswordFrom,
 } from './helpers.js';
 
