@@ -1,6 +1,7 @@
 export const GATEWAY_SECRET_HEADER = 'x-tickethub-gateway';
 
-const CLIENT_HEADERS = /^(forwarded|x-forwarded-.+|x-real-ip|x-tickethub-gateway)$/i;
+const CLIENT_HEADERS =
+  /^(forwarded|x-forwarded-.+|x-real-ip|x-tickethub-gateway|x-internal-token)$/i;
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const HOST_PATTERN = new RegExp(
   `^(?:${LABEL}(?:\\.${LABEL})*|\\[[0-9a-f:.]{2,45}\\])(?::(\\d{1,5}))?$`,

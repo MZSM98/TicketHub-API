@@ -17,7 +17,7 @@ const forwardSecret = checkSecret('GATEWAY_FORWARD_SECRET', process.env.GATEWAY_
 const timeouts = serverTimeouts(process.env);
 const isTrustedProxy = parseTrustedProxies(process.env.TRUST_PROXY);
 const trustProxyHost = parseTrustProxyHost(process.env.TRUST_PROXY_HOST);
-const SERVICES_WITH_FORWARD_SECRET = new Set(['catalog', 'purchase']);
+const SERVICES_WITH_FORWARD_SECRET = new Set(['catalog', 'purchase', 'ticket']);
 const PROXY_TIMEOUT_MS = 15_000;
 const proxyAgent = new http.Agent({ keepAlive: true, timeout: PROXY_TIMEOUT_MS });
 
@@ -31,6 +31,12 @@ const serviceUrls = {
 
 const app = express();
 app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 
 async function serviceStatus(baseUrl) {
   try {

@@ -26,6 +26,12 @@ const invalidRefreshToken = () =>
 // Hash de una contraseña aleatoria: el login tarda lo mismo exista o no el correo.
 const DUMMY_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), config.bcryptRounds);
 
+function isValidCalendarDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 router.post('/auth/register', async (req, res) => {
   const body = validate(req.body, {
     name: NAME,
@@ -34,6 +40,16 @@ router.post('/auth/register', async (req, res) => {
     phone: { type: 'string', trim: true, maxLength: 20 },
     birthDate: { type: 'string', pattern: /^\d{4}-\d{2}-\d{2}$/ },
   });
+  if (body.birthDate && !isValidCalendarDate(body.birthDate)) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      {
+        fields: [{ field: 'birthDate', issue: 'invalid_date' }],
+      },
+    );
+  }
   if (req.body?.acceptedTerms !== undefined && typeof req.body.acceptedTerms !== 'boolean') {
     throw new HttpError(
       400,

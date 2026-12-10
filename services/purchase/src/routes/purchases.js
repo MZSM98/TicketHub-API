@@ -3,6 +3,7 @@ import { query } from '@tickethub/common/db';
 import {
   authenticate,
   forbidden,
+  HttpError,
   PAGE_RULES,
   pageOf,
   parseId,
@@ -10,7 +11,7 @@ import {
   requireRole,
   validate,
 } from '@tickethub/common/http';
-import { parseAllowedHosts, publicBaseUrl } from '@tickethub/common/public-url';
+import { isAllowedHost, parseAllowedHosts, publicBaseUrl } from '@tickethub/common/public-url';
 import {
   createCheckoutSessionForReservation,
   resolveCheckoutReturnState,
@@ -32,6 +33,36 @@ router.post('/purchases', ...buyer, async (req, res) => {
   res.status(201).json(await processPurchase(req.auth.userId, body));
 });
 
+function assertSafeReturnUrl(field, rawUrl, publicBase) {
+  if (!rawUrl) return;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      {
+        fields: [{ field, issue: 'invalid_url' }],
+      },
+    );
+  }
+  const baseHost = new URL(publicBase).hostname.toLowerCase();
+  const host = parsed.hostname.toLowerCase();
+  const okProtocol = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  if (!okProtocol || (host !== baseHost && !isAllowedHost(host, allowedHosts))) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      {
+        fields: [{ field, issue: 'disallowed_host' }],
+      },
+    );
+  }
+}
+
 router.post('/purchases/checkout-session', ...buyer, async (req, res) => {
   const body = validate(req.body, {
     reservationId: { type: 'id', required: true },
@@ -43,6 +74,8 @@ router.post('/purchases/checkout-session', ...buyer, async (req, res) => {
     gatewaySecret: config.gatewaySecret,
     allowedHosts,
   });
+  assertSafeReturnUrl('successUrl', body.successUrl, publicBase);
+  assertSafeReturnUrl('cancelUrl', body.cancelUrl, publicBase);
   res
     .status(201)
     .json(await createCheckoutSessionForReservation(req.auth.userId, { ...body, publicBase }));
@@ -56,7 +89,10 @@ router.post('/purchases/checkout-session/:sessionId/verify', ...buyer, async (re
 
 router.get('/purchases/checkout-return/success', async (req, res) => {
   const state = await resolveCheckoutReturnState(req.query.session_id);
-  res.set('Cache-Control', 'no-store').type('html; charset=utf-8').send(renderCheckoutReturnPage(state));
+  res
+    .set('Cache-Control', 'no-store')
+    .type('html; charset=utf-8')
+    .send(renderCheckoutReturnPage(state));
 });
 
 router.get('/purchases/checkout-return/cancel', (_req, res) => {

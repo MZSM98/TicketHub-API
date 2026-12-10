@@ -9,10 +9,10 @@ import { findUserById, hashPassword, toUser } from '../users.js';
 
 export const router = Router();
 
-/** El usuario del token; una cuenta borrada ya no tiene sesión válida. */
+/** El usuario del token; una cuenta borrada o suspendida ya no tiene sesión válida. */
 async function currentUser(req) {
   const user = await findUserById(req.auth.userId);
-  if (!user || user.deleted_at) throw unauthorized();
+  if (!user || user.deleted_at || user.status === 'SUSPENDED') throw unauthorized();
   return user;
 }
 
