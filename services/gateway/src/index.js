@@ -17,7 +17,7 @@ const forwardSecret = checkSecret('GATEWAY_FORWARD_SECRET', process.env.GATEWAY_
 const timeouts = serverTimeouts(process.env);
 const isTrustedProxy = parseTrustedProxies(process.env.TRUST_PROXY);
 const trustProxyHost = parseTrustProxyHost(process.env.TRUST_PROXY_HOST);
-const SERVICES_WITH_FORWARD_SECRET = new Set(['catalog']);
+const SERVICES_WITH_FORWARD_SECRET = new Set(['catalog', 'purchase']);
 const PROXY_TIMEOUT_MS = 15_000;
 const proxyAgent = new http.Agent({ keepAlive: true, timeout: PROXY_TIMEOUT_MS });
 

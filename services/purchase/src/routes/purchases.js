@@ -10,7 +10,14 @@ import {
   requireRole,
   validate,
 } from '@tickethub/common/http';
-import { createCheckoutSessionForReservation, verifyCheckoutSessionForUser } from '../checkout.js';
+import { publicBaseUrl } from '@tickethub/common/public-url';
+import {
+  createCheckoutSessionForReservation,
+  resolveCheckoutReturnState,
+  verifyCheckoutSessionForUser,
+} from '../checkout.js';
+import { renderCheckoutReturnPage } from '../checkout-return-html.js';
+import { config } from '../config.js';
 import { processPurchase, PURCHASE_COLUMNS, purchaseNotFound, toPurchase } from '../purchases.js';
 
 export const router = Router();
@@ -30,13 +37,32 @@ router.post('/purchases/checkout-session', ...buyer, async (req, res) => {
     successUrl: { type: 'string', trim: true, maxLength: 512, pattern: /^https?:\/\/.+/i },
     cancelUrl: { type: 'string', trim: true, maxLength: 512, pattern: /^https?:\/\/.+/i },
   });
-  res.status(201).json(await createCheckoutSessionForReservation(req.auth.userId, body));
+  const publicBase = publicBaseUrl(req.headers, {
+    fallback: config.publicBaseUrl,
+    gatewaySecret: config.gatewaySecret,
+    allowedHosts: config.allowedHosts,
+  });
+  res
+    .status(201)
+    .json(await createCheckoutSessionForReservation(req.auth.userId, { ...body, publicBase }));
 });
 
 router.post('/purchases/checkout-session/:sessionId/verify', ...buyer, async (req, res) => {
   const sessionId = String(req.params.sessionId ?? '').trim();
   if (!sessionId || sessionId.length > 255) throw purchaseNotFound();
   res.json(await verifyCheckoutSessionForUser(req.auth.userId, sessionId));
+});
+
+router.get('/purchases/checkout-return/success', async (req, res) => {
+  const state = await resolveCheckoutReturnState(req.query.session_id);
+  res.set('Cache-Control', 'no-store').type('html; charset=utf-8').send(renderCheckoutReturnPage(state));
+});
+
+router.get('/purchases/checkout-return/cancel', (_req, res) => {
+  res
+    .set('Cache-Control', 'no-store')
+    .type('html; charset=utf-8')
+    .send(renderCheckoutReturnPage('cancelled'));
 });
 
 router.get('/purchases/me', ...buyer, async (req, res) => {

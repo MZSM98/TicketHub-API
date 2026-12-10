@@ -1,3 +1,5 @@
+import { parseAllowedHosts } from '@tickethub/common/public-url';
+
 function required(name) {
   const value = process.env[name];
   if (!value) throw new Error(`Falta la variable de entorno ${name}`);
@@ -31,6 +33,9 @@ export const config = {
   port: Number(process.env.PORT ?? 3004),
   internalToken: required('INTERNAL_TOKEN'),
   internalTimeoutMs: positiveNumber('INTERNAL_TIMEOUT_MS', 3000),
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL ?? 'http://localhost:8080/api/v1').replace(/\/$/, ''),
+  gatewaySecret: process.env.GATEWAY_FORWARD_SECRET ?? '',
+  allowedHosts: parseAllowedHosts(process.env.PUBLIC_HOSTS_ALLOWED ?? ''),
   paymentProvider: process.env.PAYMENT_PROVIDER ?? 'stripe',
   paymentNamespace: paymentNamespace('PAYMENT_NAMESPACE'),
   paymentMaxAttempts: atLeastOne('PAYMENT_MAX_ATTEMPTS', 3),

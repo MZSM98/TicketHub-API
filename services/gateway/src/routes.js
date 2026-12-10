@@ -28,6 +28,7 @@ const PUBLIC = [
   ['GET', /^\/events\/?$/],
   ['GET', new RegExp(`^/events/${ID}/availability/?$`)],
   ['GET', new RegExp(`^/zones/${ID}/seats/?$`)],
+  ['GET', /^\/purchases\/checkout-return\/(success|cancel)\/?$/],
 ];
 // Token opcional: sin token se responde como público; si viene, debe ser válido.
 const OPTIONAL = [

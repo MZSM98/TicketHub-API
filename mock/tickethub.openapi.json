@@ -17823,6 +17823,62 @@
         ]
       }
     },
+    "/api/v1/purchases/checkout-return/success": {
+      "get": {
+        "tags": [
+          "Purchases"
+        ],
+        "operationId": "checkoutReturnSuccess",
+        "summary": "Stripe Checkout return landing page (success)",
+        "description": "Public landing page redirected to by Stripe Checkout after payment.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML confirmation page instructing the user to return to TicketHub.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchases/checkout-return/cancel": {
+      "get": {
+        "tags": [
+          "Purchases"
+        ],
+        "operationId": "checkoutReturnCancel",
+        "summary": "Stripe Checkout return landing page (cancelled)",
+        "description": "Public landing page redirected to by Stripe Checkout when the buyer cancels.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "HTML cancellation notice instructing the user to return to TicketHub.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchases/me": {
       "get": {
         "tags": [

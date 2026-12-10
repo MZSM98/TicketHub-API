@@ -21,9 +21,13 @@ import {
 import { confirmSale, getReservation } from './services.js';
 import { issueFor } from './tickets.js';
 
-const DEFAULT_SUCCESS_URL =
-  'https://tickethub.local/checkout/success?session_id={CHECKOUT_SESSION_ID}';
-const DEFAULT_CANCEL_URL = 'https://tickethub.local/checkout/cancel';
+function defaultReturnUrls(publicBase) {
+  const base = (publicBase || config.publicBaseUrl).replace(/\/$/, '');
+  return {
+    successUrl: `${base}/purchases/checkout-return/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${base}/purchases/checkout-return/cancel`,
+  };
+}
 
 const iso = (date) => new Date(date).toISOString().replace('.000Z', 'Z');
 
@@ -39,7 +43,7 @@ function providerError(err) {
 
 export async function createCheckoutSessionForReservation(
   userId,
-  { reservationId, successUrl, cancelUrl },
+  { reservationId, successUrl, cancelUrl, publicBase },
 ) {
   const reservation = await preflight(userId, reservationId);
   const row = await ensurePurchaseRow(userId, reservation, 'CHECKOUT_PENDING');
@@ -67,6 +71,7 @@ export async function createCheckoutSessionForReservation(
         currency: fresh.currency,
       };
     }
+    const defaults = defaultReturnUrls(publicBase);
     const idempotencyKey = `tickethub-${config.paymentNamespace}-checkout-${reservation.id}-p-${fresh.id}`;
     let session;
     try {
@@ -75,8 +80,8 @@ export async function createCheckoutSessionForReservation(
         currency: fresh.currency,
         purchaseId: fresh.id,
         reservationId: reservation.id,
-        successUrl: successUrl || DEFAULT_SUCCESS_URL,
-        cancelUrl: cancelUrl || DEFAULT_CANCEL_URL,
+        successUrl: successUrl || defaults.successUrl,
+        cancelUrl: cancelUrl || defaults.cancelUrl,
         idempotencyKey,
         deployment: config.paymentNamespace,
       });
@@ -183,6 +188,22 @@ export async function verifyCheckoutSessionForUser(userId, sessionId) {
     return await finalizePaidSession(fresh, session.paymentIntent);
   } finally {
     await releaseClaim(claim).catch(() => null);
+  }
+}
+
+export async function resolveCheckoutReturnState(rawSessionId) {
+  const sessionId = typeof rawSessionId === 'string' ? rawSessionId.trim() : '';
+  if (!sessionId || sessionId.length > 255) return 'unknown';
+  const [row] = await query(
+    `SELECT ${PURCHASE_COLUMNS} FROM purchases WHERE checkout_session_id = ?`,
+    [sessionId],
+  );
+  if (!row) return 'unknown';
+  try {
+    const result = await verifyCheckoutSessionForUser(row.user_id, sessionId);
+    return result.purchase?.status === 'PAID' ? 'paid' : 'pending';
+  } catch {
+    return 'unknown';
   }
 }
 

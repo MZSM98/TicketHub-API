@@ -232,6 +232,8 @@ async function handleStripe(req, res, url) {
       status: 'open',
       payment_status: 'unpaid',
       url: `https://checkout.stripe.com/c/pay/${id}`,
+      success_url: params.get('success_url'),
+      cancel_url: params.get('cancel_url'),
       expires_at: Math.floor(Date.now() / 1000) + 1800,
       payment_intent: `pi_fake_${randomUUID().replaceAll('-', '').slice(0, 20)}`,
     };

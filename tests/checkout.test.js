@@ -8,6 +8,7 @@ import {
   email,
   expectContract,
   findEmail,
+  GATEWAY,
   login,
   RUN,
   temporaryPasswordFrom,
@@ -177,6 +178,26 @@ describe('Checkout Session & Schema Enrichment', () => {
     assert.equal(created.total, '1000.00');
     assert.ok(created.checkoutSessionId.startsWith('cs_fake_'));
 
+    const fakeSession = fakes.stripe.checkoutSessions.get(created.checkoutSessionId);
+    assert.equal(
+      fakeSession.success_url,
+      `${GATEWAY}/purchases/checkout-return/success?session_id={CHECKOUT_SESSION_ID}`,
+    );
+    assert.equal(fakeSession.cancel_url, `${GATEWAY}/purchases/checkout-return/cancel`);
+
+    const pendingPage = await fetch(
+      `${GATEWAY}/purchases/checkout-return/success?session_id=${created.checkoutSessionId}`,
+    );
+    assert.equal(pendingPage.status, 200);
+    assert.match(pendingPage.headers.get('content-type') ?? '', /^text\/html/);
+    const pendingHtml = await pendingPage.text();
+    assert.match(pendingHtml, /Tu pago está en proceso/);
+    assert.match(pendingHtml, /#0B0C16/);
+
+    const cancelPage = await fetch(`${GATEWAY}/purchases/checkout-return/cancel`);
+    assert.equal(cancelPage.status, 200);
+    assert.match(await cancelPage.text(), /El pago no se completó/);
+
     const idempotent = await expectContract('POST', '/purchases/checkout-session', 201, {
       token: s.buyerToken,
       body: { reservationId: reservation.id },
@@ -192,7 +213,15 @@ describe('Checkout Session & Schema Enrichment', () => {
     );
     assert.equal(pending.status, 'CHECKOUT_PENDING');
 
-    fakes.stripe.checkoutSessions.get(created.checkoutSessionId).payment_status = 'paid';
+    fakeSession.payment_status = 'paid';
+
+    const paidPage = await fetch(
+      `${GATEWAY}/purchases/checkout-return/success?session_id=${created.checkoutSessionId}`,
+    );
+    assert.equal(paidPage.status, 200);
+    const paidHtml = await paidPage.text();
+    assert.match(paidHtml, /Tu pago se completó correctamente/);
+    assert.match(paidHtml, /data:image\/png;base64,/);
 
     const paid = await expectContract(
       'POST',
