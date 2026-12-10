@@ -6,7 +6,7 @@ WORKDIR /app
 # Solo las dependencias de este servicio, usando el lockfile de la raíz (npm workspaces).
 COPY package.json package-lock.json ./
 COPY services/gateway/package.json services/gateway/
-RUN npm ci --omit=dev --workspace services/gateway --include-workspace-root=false \
+RUN npm ci --omit=dev --ignore-scripts --workspace services/gateway --include-workspace-root=false \
   && npm cache clean --force
 
 COPY services/gateway/src services/gateway/src
