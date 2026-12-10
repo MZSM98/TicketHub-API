@@ -10,7 +10,7 @@ import {
   requireRole,
   validate,
 } from '@tickethub/common/http';
-import { publicBaseUrl } from '@tickethub/common/public-url';
+import { parseAllowedHosts, publicBaseUrl } from '@tickethub/common/public-url';
 import {
   createCheckoutSessionForReservation,
   resolveCheckoutReturnState,
@@ -22,6 +22,7 @@ import { processPurchase, PURCHASE_COLUMNS, purchaseNotFound, toPurchase } from 
 
 export const router = Router();
 const buyer = [authenticate, requireRole('BUYER')];
+const allowedHosts = parseAllowedHosts(config.publicHostsAllowed);
 
 router.post('/purchases', ...buyer, async (req, res) => {
   const body = validate(req.body, {
@@ -40,7 +41,7 @@ router.post('/purchases/checkout-session', ...buyer, async (req, res) => {
   const publicBase = publicBaseUrl(req.headers, {
     fallback: config.publicBaseUrl,
     gatewaySecret: config.gatewaySecret,
-    allowedHosts: config.allowedHosts,
+    allowedHosts,
   });
   res
     .status(201)
