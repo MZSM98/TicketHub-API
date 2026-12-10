@@ -82,9 +82,9 @@ export function isAllowedHost(hostname, allowed = NO_RESTRICTION) {
 
 function sameSecret(sent, expected) {
   if (typeof sent !== 'string' || !expected) return false;
-  const a = Buffer.from(sent);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const sentBuffer = Buffer.from(sent);
+  const expectedBuffer = Buffer.from(expected);
+  return sentBuffer.length === expectedBuffer.length && timingSafeEqual(sentBuffer, expectedBuffer);
 }
 
 export function publicBaseUrl(headers, { fallback, gatewaySecret, allowedHosts = NO_RESTRICTION }) {

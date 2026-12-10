@@ -47,7 +47,7 @@ export async function userPage(where, params, { page, pageSize }, rowOptions) {
 }
 
 router.get('/admin/users', async (req, res) => {
-  const q = parseQuery(req.query, {
+  const filters = parseQuery(req.query, {
     role: { enum: ROLES },
     status: { enum: STATUSES },
     q: {},
@@ -56,22 +56,22 @@ router.get('/admin/users', async (req, res) => {
   });
   const conditions = [];
   const params = [];
-  if (!q.includeDeleted) conditions.push('deleted_at IS NULL');
-  if (q.role) {
+  if (!filters.includeDeleted) conditions.push('deleted_at IS NULL');
+  if (filters.role) {
     conditions.push('role = ?');
-    params.push(q.role);
+    params.push(filters.role);
   }
-  if (q.status) {
+  if (filters.status) {
     conditions.push('status = ?');
-    params.push(q.status);
+    params.push(filters.status);
   }
-  if (q.q) {
-    const like = `%${q.q.replace(/[\\%_]/g, '\\$&')}%`;
+  if (filters.q) {
+    const like = `%${filters.q.replace(/[\\%_]/g, '\\$&')}%`;
     conditions.push('(name LIKE ? OR email LIKE ? OR organization_name LIKE ?)');
     params.push(like, like, like);
   }
   const where = conditions.length > 0 ? conditions.join(' AND ') : 'TRUE';
-  res.json(await userPage(where, params, q, { withDeletedAt: q.includeDeleted }));
+  res.json(await userPage(where, params, filters, { withDeletedAt: filters.includeDeleted }));
 });
 
 function rejectSelf(req, userId, message) {

@@ -34,25 +34,25 @@ async function findVenue(venueId) {
 }
 
 router.get('/venues', ...organizerOrAdmin, async (req, res) => {
-  const q = parseQuery(req.query, { city: {}, q: {}, ...PAGE_RULES });
+  const filters = parseQuery(req.query, { city: {}, q: {}, ...PAGE_RULES });
   const conditions = ['TRUE'];
   const params = [];
-  if (q.city) {
+  if (filters.city) {
     conditions.push('city = ?');
-    params.push(q.city);
+    params.push(filters.city);
   }
-  if (q.q) {
+  if (filters.q) {
     conditions.push('name LIKE ?');
-    params.push(likeContains(q.q));
+    params.push(likeContains(filters.q));
   }
   const where = conditions.join(' AND ');
   const [{ total }] = await query(`SELECT COUNT(*) AS total FROM venues WHERE ${where}`, params);
   const rows = await query(
     `SELECT ${VENUE_COLUMNS} FROM venues WHERE ${where}
-     ORDER BY name, id LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`,
+     ORDER BY name, id LIMIT ${filters.pageSize} OFFSET ${(filters.page - 1) * filters.pageSize}`,
     params,
   );
-  res.json(pageOf(rows.map(toVenue), total, q));
+  res.json(pageOf(rows.map(toVenue), total, filters));
 });
 
 router.post('/venues', ...organizerOrAdmin, async (req, res) => {
