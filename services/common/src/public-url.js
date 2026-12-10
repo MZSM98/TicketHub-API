@@ -71,7 +71,7 @@ export function parseAllowedHosts(value) {
 
 const NO_RESTRICTION = parseAllowedHosts('');
 
-function isAllowed(hostname, allowed) {
+export function isAllowedHost(hostname, allowed = NO_RESTRICTION) {
   if (allowed.empty) return true;
   if (allowed.names.includes(hostname)) return true;
   const ip = hostname.replace(/^\[|\]$/g, '');
@@ -82,9 +82,9 @@ function isAllowed(hostname, allowed) {
 
 function sameSecret(sent, expected) {
   if (typeof sent !== 'string' || !expected) return false;
-  const a = Buffer.from(sent);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  const sentBuffer = Buffer.from(sent);
+  const expectedBuffer = Buffer.from(expected);
+  return sentBuffer.length === expectedBuffer.length && timingSafeEqual(sentBuffer, expectedBuffer);
 }
 
 export function publicBaseUrl(headers, { fallback, gatewaySecret, allowedHosts = NO_RESTRICTION }) {
@@ -93,6 +93,6 @@ export function publicBaseUrl(headers, { fallback, gatewaySecret, allowedHosts =
   if (proto !== 'http' && proto !== 'https') return fallback;
   const parsed = parseHost(headers['x-forwarded-host']);
   if (!parsed) return fallback;
-  if (!isAllowed(parsed.hostname, allowedHosts)) return fallback;
+  if (!isAllowedHost(parsed.hostname, allowedHosts)) return fallback;
   return `${proto}://${parsed.host}${API_PREFIX}`;
 }

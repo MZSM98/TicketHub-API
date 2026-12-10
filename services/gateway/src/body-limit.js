@@ -7,6 +7,8 @@ export const hasBody = (req) =>
   (req.headers['content-length'] !== undefined && req.headers['content-length'] !== '0');
 
 const isMultipart = (req) => /^multipart\/form-data/i.test(req.headers['content-type'] ?? '');
+const isPosterUpload = (req) =>
+  req.method === 'PUT' && /^\/api\/v1\/events\/\d+\/poster(?:\?|$)/.test(req.originalUrl ?? '');
 
 const DRAIN_LIMIT_BYTES = 16 * 1024 * 1024;
 const DRAIN_TIMEOUT_MS = 2000;
@@ -46,7 +48,7 @@ function tooLarge(req, res) {
 }
 
 export function limitBody(req, res, next) {
-  if (!hasBody(req) || isMultipart(req)) return next();
+  if (!hasBody(req) || (isMultipart(req) && isPosterUpload(req))) return next();
   const declared = Number(req.headers['content-length']);
   if (Number.isFinite(declared) && declared > BODY_LIMIT_BYTES) return tooLarge(req, res);
   const chunks = [];

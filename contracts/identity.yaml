@@ -220,7 +220,7 @@ paths:
     post:
       tags: [Auth]
       operationId: forgotPassword
-      summary: Request a password reset token by email
+      summary: Request a 6-digit password reset code by email
       description: Always returns 200 to avoid leaking whether an email is registered.
       security: []
       requestBody:
@@ -235,7 +235,7 @@ paths:
                   $ref: '#/components/schemas/Email'
       responses:
         '200':
-          description: Reset instructions sent if the account exists.
+          description: Reset code sent if the account exists.
           content:
             application/json:
               schema:
@@ -251,7 +251,7 @@ paths:
     post:
       tags: [Auth]
       operationId: resetPassword
-      summary: Reset password using the emailed token
+      summary: Reset password using the emailed 6-digit verification code
       security: []
       requestBody:
         required: true
@@ -259,14 +259,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, token, newPassword]
+              required: [email, code, newPassword]
               properties:
                 email:
                   $ref: '#/components/schemas/Email'
-                token:
+                code:
                   type: string
-                  minLength: 10
-                  maxLength: 1024
+                  minLength: 6
+                  maxLength: 6
+                  pattern: '^\d{6}$'
+                  example: '482910'
                 newPassword:
                   $ref: '#/components/schemas/Password'
       responses:

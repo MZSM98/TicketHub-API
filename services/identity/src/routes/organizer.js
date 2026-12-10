@@ -13,14 +13,17 @@ export const router = Router();
 router.use('/organizer/staff', authenticate, requireRole('ORGANIZER'));
 
 router.get('/organizer/staff', async (req, res) => {
-  const q = parseQuery(req.query, { status: { enum: ['ACTIVE', 'SUSPENDED'] }, ...PAGE_RULES });
+  const filters = parseQuery(req.query, {
+    status: { enum: ['ACTIVE', 'SUSPENDED'] },
+    ...PAGE_RULES,
+  });
   const conditions = ["role = 'STAFF'", 'employer_id = ?', 'deleted_at IS NULL'];
   const params = [req.auth.userId];
-  if (q.status) {
+  if (filters.status) {
     conditions.push('status = ?');
-    params.push(q.status);
+    params.push(filters.status);
   }
-  res.json(await userPage(conditions.join(' AND '), params, q));
+  res.json(await userPage(conditions.join(' AND '), params, filters));
 });
 
 router.post('/organizer/staff', async (req, res) => {

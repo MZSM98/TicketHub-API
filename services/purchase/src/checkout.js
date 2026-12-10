@@ -1,6 +1,6 @@
 import { query, transaction } from '@tickethub/common/db';
 import { forbidden, HttpError, serviceUnavailable } from '@tickethub/common/http';
-import { insertPurchaseItems, releaseClaim } from './attempts.js';
+import { claimPurchase, insertPurchaseItems, releaseClaim } from './attempts.js';
 import { config } from './config.js';
 import {
   createCheckoutSession as providerCreateSession,
@@ -8,6 +8,7 @@ import {
   PaymentProviderError,
   PaymentUnavailableError,
   providerName,
+  refund as providerRefund,
 } from './payments/index.js';
 import {
   ensurePurchaseRow,
@@ -111,10 +112,30 @@ export async function createCheckoutSessionForReservation(
   }
 }
 
+async function refundOrphanCheckout(row, paymentIntentId) {
+  if (!paymentIntentId) return;
+  try {
+    await providerRefund({
+      reference: paymentIntentId,
+      idempotencyKey: `${config.paymentNamespace}:checkout-refund:${row.id}`,
+    });
+  } catch (err) {
+    console.error(`No se pudo reembolsar checkout huérfano #${row.id}:`, err.message);
+  }
+  await query(
+    "UPDATE purchases SET status = 'DECLINED', payment_provider = ?, payment_reference = ? WHERE id = ? AND status = 'CHECKOUT_PENDING'",
+    [providerName, paymentIntentId, row.id],
+  );
+}
+
 async function finalizePaidSession(row, paymentIntentId) {
   const sale = await confirmSale(row.reservation_id, row.id).catch(() => ({ status: 503 }));
-  if (sale.status === 410) throw new HttpError(410, 'RESERVATION_EXPIRED', 'Tiempo agotado');
+  if (sale.status === 410) {
+    await refundOrphanCheckout(row, paymentIntentId);
+    throw new HttpError(410, 'RESERVATION_EXPIRED', 'Tiempo agotado');
+  }
   if (sale.status === 409) {
+    await refundOrphanCheckout(row, paymentIntentId);
     throw new HttpError(409, 'RESERVATION_NOT_ACTIVE', 'La reserva ya no está activa');
   }
   if (sale.status !== 200) throw serviceUnavailable();
@@ -209,17 +230,23 @@ export async function resolveCheckoutReturnState(rawSessionId) {
 
 export async function reconcileCheckoutRow(row) {
   if (!row.checkout_session_id) return;
-  const session = await providerGetSession(row.checkout_session_id);
-  if (!session) return;
-  if (session.paymentStatus === 'paid') {
-    await finalizePaidSession(row, session.paymentIntent);
-    return;
-  }
-  const reservation = await getReservation(row.reservation_id).catch(() => null);
-  if (reservation && reservation.status !== 'ACTIVE' && reservation.status !== 'CONFIRMED') {
-    await query(
-      "UPDATE purchases SET status = 'DECLINED' WHERE id = ? AND status = 'CHECKOUT_PENDING'",
-      [row.id],
-    );
+  const claim = await claimPurchase(row.id);
+  if (!claim) return;
+  try {
+    const session = await providerGetSession(row.checkout_session_id);
+    if (!session) return;
+    if (session.paymentStatus === 'paid') {
+      await finalizePaidSession(row, session.paymentIntent);
+      return;
+    }
+    const reservation = await getReservation(row.reservation_id).catch(() => null);
+    if (reservation && reservation.status !== 'ACTIVE' && reservation.status !== 'CONFIRMED') {
+      await query(
+        "UPDATE purchases SET status = 'DECLINED' WHERE id = ? AND status = 'CHECKOUT_PENDING'",
+        [row.id],
+      );
+    }
+  } finally {
+    await releaseClaim(claim).catch(() => null);
   }
 }

@@ -1,8 +1,7 @@
 // /auth/**: registro (CU-01), login (CU-02), refresh con rotación y logout. Rutas públicas.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
-import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { query, transaction } from '@tickethub/common/db';
 import { HttpError, validate } from '@tickethub/common/http';
@@ -27,6 +26,14 @@ const invalidRefreshToken = () =>
 // Hash de una contraseña aleatoria: el login tarda lo mismo exista o no el correo.
 const DUMMY_HASH = bcrypt.hashSync(randomBytes(16).toString('hex'), config.bcryptRounds);
 
+function isValidCalendarDate(dateStr) {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
 router.post('/auth/register', async (req, res) => {
   const body = validate(req.body, {
     name: NAME,
@@ -35,6 +42,16 @@ router.post('/auth/register', async (req, res) => {
     phone: { type: 'string', trim: true, maxLength: 20 },
     birthDate: { type: 'string', pattern: /^\d{4}-\d{2}-\d{2}$/ },
   });
+  if (body.birthDate && !isValidCalendarDate(body.birthDate)) {
+    throw new HttpError(
+      400,
+      'VALIDATION_ERROR',
+      'Algunos datos no son válidos, revise los campos marcados',
+      {
+        fields: [{ field: 'birthDate', issue: 'invalid_date' }],
+      },
+    );
+  }
   if (req.body?.acceptedTerms !== undefined && typeof req.body.acceptedTerms !== 'boolean') {
     throw new HttpError(
       400,
@@ -103,26 +120,37 @@ router.post('/auth/logout', async (req, res) => {
   res.status(204).end();
 });
 
-const resetSecretFor = (passwordHash) => `${config.jwtSecret}:${passwordHash}`;
-const invalidResetToken = () =>
-  new HttpError(
-    401,
-    'INVALID_RESET_TOKEN',
-    'El código o enlace de recuperación es inválido o expiró',
-  );
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+// Código temporal en memoria (sin cambios de esquema en BD): { codeHash, passwordHash, expiresAt, attempts }
+const resetCodes = new Map();
+
+const hashResetCode = (code) => createHash('sha256').update(code).digest();
+
+const invalidResetCode = () =>
+  new HttpError(401, 'INVALID_RESET_CODE', 'El código de verificación es inválido o expiró');
 
 router.post('/auth/forgot-password', async (req, res) => {
   const body = validate(req.body, { email: EMAIL });
+  const normalizedEmail = body.email.toLowerCase();
   const [row] = await query(`SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = ?`, [
-    body.email.toLowerCase(),
+    normalizedEmail,
   ]);
   if (row && !row.deleted_at && row.status !== 'SUSPENDED') {
-    const resetToken = jwt.sign(
-      { sub: String(row.id), purpose: 'password_reset' },
-      resetSecretFor(row.password_hash),
-      { algorithm: 'HS256', expiresIn: 900 },
-    );
-    await sendPasswordResetEmail({ to: row.email, name: row.name, resetToken });
+    const now = Date.now();
+    if (resetCodes.size > 1000) {
+      for (const [key, entry] of resetCodes) {
+        if (entry.expiresAt <= now) resetCodes.delete(key);
+      }
+    }
+    const resetCode = String(randomInt(100000, 1000000));
+    resetCodes.set(normalizedEmail, {
+      codeHash: hashResetCode(resetCode),
+      passwordHash: row.password_hash,
+      expiresAt: now + RESET_CODE_TTL_MS,
+      attempts: 0,
+    });
+    await sendPasswordResetEmail({ to: row.email, name: row.name, resetCode });
   }
   res.json({
     message: 'Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña',
@@ -132,22 +160,36 @@ router.post('/auth/forgot-password', async (req, res) => {
 router.post('/auth/reset-password', async (req, res) => {
   const body = validate(req.body, {
     email: EMAIL,
-    token: { type: 'string', required: true, trim: true, minLength: 10, maxLength: 1024 },
+    code: {
+      type: 'string',
+      required: true,
+      trim: true,
+      minLength: 6,
+      maxLength: 6,
+      pattern: /^\d{6}$/,
+    },
     newPassword: NEW_PASSWORD_RULE,
   });
+  const normalizedEmail = body.email.toLowerCase();
   const [row] = await query(`SELECT ${USER_COLUMNS}, password_hash FROM users WHERE email = ?`, [
-    body.email.toLowerCase(),
+    normalizedEmail,
   ]);
-  if (!row || row.deleted_at || row.status === 'SUSPENDED') throw invalidResetToken();
-  let payload;
-  try {
-    payload = jwt.verify(body.token, resetSecretFor(row.password_hash), { algorithms: ['HS256'] });
-  } catch {
-    throw invalidResetToken();
+  if (!row || row.deleted_at || row.status === 'SUSPENDED') throw invalidResetCode();
+
+  const entry = resetCodes.get(normalizedEmail);
+  if (!entry || entry.expiresAt <= Date.now() || entry.passwordHash !== row.password_hash) {
+    resetCodes.delete(normalizedEmail);
+    throw invalidResetCode();
   }
-  if (payload?.purpose !== 'password_reset' || Number(payload?.sub) !== row.id) {
-    throw invalidResetToken();
+
+  const providedHash = hashResetCode(body.code);
+  if (!timingSafeEqual(providedHash, entry.codeHash)) {
+    entry.attempts += 1;
+    if (entry.attempts >= RESET_MAX_ATTEMPTS) resetCodes.delete(normalizedEmail);
+    throw invalidResetCode();
   }
+
+  resetCodes.delete(normalizedEmail);
   const newHash = await hashPassword(body.newPassword);
   await transaction(async (conn) => {
     await query(

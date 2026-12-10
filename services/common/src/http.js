@@ -112,10 +112,10 @@ export function parseQuery(query, rules) {
     if (typeof raw !== 'string') {
       fields.push({ field, issue: 'invalid_type' });
     } else if (rule.type === 'integer') {
-      const n = Number(raw);
-      if (!/^\d+$/.test(raw) || n < rule.minimum || n > rule.maximum) {
+      const parsedNumber = Number(raw);
+      if (!/^\d+$/.test(raw) || parsedNumber < rule.minimum || parsedNumber > rule.maximum) {
         fields.push({ field, issue: 'invalid_value' });
-      } else values[field] = n;
+      } else values[field] = parsedNumber;
     } else if (rule.type === 'boolean') {
       if (raw !== 'true' && raw !== 'false') fields.push({ field, issue: 'invalid_value' });
       else values[field] = raw === 'true';

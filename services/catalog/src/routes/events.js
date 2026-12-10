@@ -95,7 +95,7 @@ async function eventPage(req, where, params, paging, order) {
 }
 
 router.get('/events', async (req, res) => {
-  const q = parseQuery(req.query, {
+  const filters = parseQuery(req.query, {
     q: {},
     category: { enum: CATEGORIES },
     city: {},
@@ -106,31 +106,31 @@ router.get('/events', async (req, res) => {
   });
   const conditions = ["e.status = 'PUBLISHED'", 'e.starts_at > ?'];
   const params = [new Date()];
-  if (q.q) {
+  if (filters.q) {
     conditions.push('(e.title LIKE ? OR e.description LIKE ?)');
-    params.push(likeContains(q.q), likeContains(q.q));
+    params.push(likeContains(filters.q), likeContains(filters.q));
   }
-  if (q.category) {
+  if (filters.category) {
     conditions.push('e.category = ?');
-    params.push(q.category);
+    params.push(filters.category);
   }
-  if (q.city) {
+  if (filters.city) {
     conditions.push('v.city = ?');
-    params.push(q.city);
+    params.push(filters.city);
   }
-  if (q.venueId) {
+  if (filters.venueId) {
     conditions.push('e.venue_id = ?');
-    params.push(q.venueId);
+    params.push(filters.venueId);
   }
-  if (q.from) {
+  if (filters.from) {
     conditions.push('e.starts_at >= ?');
-    params.push(q.from);
+    params.push(filters.from);
   }
-  if (q.to) {
+  if (filters.to) {
     conditions.push('e.starts_at <= ?');
-    params.push(q.to);
+    params.push(filters.to);
   }
-  res.json(await eventPage(req, conditions.join(' AND '), params, q, 'e.starts_at, e.id'));
+  res.json(await eventPage(req, conditions.join(' AND '), params, filters, 'e.starts_at, e.id'));
 });
 
 router.post('/events', ...organizer, async (req, res) => {
@@ -165,14 +165,14 @@ router.post('/events', ...organizer, async (req, res) => {
 });
 
 router.get('/organizer/events', ...organizer, async (req, res) => {
-  const q = parseQuery(req.query, { status: { enum: STATUSES }, ...PAGE_RULES });
+  const filters = parseQuery(req.query, { status: { enum: STATUSES }, ...PAGE_RULES });
   const conditions = ['e.organizer_id = ?'];
   const params = [req.auth.userId];
-  if (q.status) {
+  if (filters.status) {
     conditions.push('e.status = ?');
-    params.push(q.status);
+    params.push(filters.status);
   }
-  res.json(await eventPage(req, conditions.join(' AND '), params, q, 'e.starts_at, e.id'));
+  res.json(await eventPage(req, conditions.join(' AND '), params, filters, 'e.starts_at, e.id'));
 });
 
 router.get('/events/:eventId', optionalAuth, async (req, res) => {
