@@ -437,7 +437,7 @@ describe('IdentityService (identity.yaml)', () => {
     assert.ok(stats.body.byRole.ADMIN >= 1 && stats.body.byRole.STAFF >= 1);
   });
 
-  test('POST /auth/forgot-password + /auth/reset-password: token de un solo uso y revoca sesiones', async () => {
+  test('POST /auth/forgot-password + /auth/reset-password: código de 6 dígitos de un solo uso y revoca sesiones', async () => {
     const resetEmail = email('reset-user');
     await expectContract('POST', '/auth/register', 201, {
       body: { name: 'Usuario Reset', email: resetEmail, password: 'Password123!' },
@@ -454,19 +454,46 @@ describe('IdentityService (identity.yaml)', () => {
     const msg = await findEmail(resetEmail);
     const mailRes = await fetch(`${MAILPIT}/api/v1/message/${msg.ID}`);
     const mailJson = await mailRes.json();
-    const match = /Token de recuperación: (\S+)/.exec(mailJson.Text ?? '');
-    assert.ok(match, 'El correo debe incluir el token de recuperación');
+    const match = /Código de recuperación: (\d{6})/.exec(mailJson.Text ?? '');
+    assert.ok(match, 'El correo debe incluir el código de 6 dígitos');
     assert.match(mailJson.HTML ?? '', /cid:tickethub-logo/);
-    const resetToken = match[1];
+    const resetCode = match[1];
+
+    const wrongCode = resetCode === '000000' ? '111111' : '000000';
+    const wrongRes = await expectContract('POST', '/auth/reset-password', 401, {
+      body: { email: resetEmail, code: wrongCode, newPassword: 'ResetOk!2026' },
+    });
+    assert.equal(wrongRes.code, 'INVALID_RESET_CODE');
 
     await expectContract('POST', '/auth/reset-password', 204, {
-      body: { email: resetEmail, token: resetToken, newPassword: 'ResetOk!2026' },
+      body: { email: resetEmail, code: resetCode, newPassword: 'ResetOk!2026' },
     });
 
     const reused = await expectContract('POST', '/auth/reset-password', 401, {
-      body: { email: resetEmail, token: resetToken, newPassword: 'OtraPassword!2026' },
+      body: { email: resetEmail, code: resetCode, newPassword: 'OtraPassword!2026' },
     });
-    assert.equal(reused.code, 'INVALID_RESET_TOKEN');
+    assert.equal(reused.code, 'INVALID_RESET_CODE');
+
+    // Al agotar 5 intentos fallidos el código queda invalidado
+    await expectContract('POST', '/auth/forgot-password', 200, {
+      body: { email: resetEmail },
+    });
+    const msg2 = await findEmail(resetEmail);
+    const mailRes2 = await fetch(`${MAILPIT}/api/v1/message/${msg2.ID}`);
+    const mailJson2 = await mailRes2.json();
+    const match2 = /Código de recuperación: (\d{6})/.exec(mailJson2.Text ?? '');
+    assert.ok(match2, 'El segundo correo debe incluir el código de 6 dígitos');
+    const secondCode = match2[1];
+    const wrongCode2 = secondCode === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i += 1) {
+      await expectContract('POST', '/auth/reset-password', 401, {
+        body: { email: resetEmail, code: wrongCode2, newPassword: 'OtraPassword!2026' },
+      });
+    }
+    const lockedOut = await expectContract('POST', '/auth/reset-password', 401, {
+      body: { email: resetEmail, code: secondCode, newPassword: 'OtraPassword!2026' },
+    });
+    assert.equal(lockedOut.code, 'INVALID_RESET_CODE');
 
     const refreshed = await call('POST', '/auth/refresh', {
       body: { refreshToken: sessionBefore.refreshToken },

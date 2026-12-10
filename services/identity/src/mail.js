@@ -36,13 +36,17 @@ function renderEmailHtml({ name, intro, boxTitle, items, note }) {
 
   const rowsHtml = items
     .map(
-      ({ label, value, mono }) => `
+      ({ label, value, mono, code }) => `
         <tr>
           <td style="padding:6px 0;color:#475569;font-size:13px;font-weight:600;">${escapeHtml(label)}</td>
         </tr>
         <tr>
           <td style="padding:0 0 12px;">
-            <div style="background-color:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;color:#0F172A;font-size:14px;font-weight:600;word-break:break-all;${mono ? "font-family:'Courier New',Courier,monospace;letter-spacing:0.3px;" : ''}">
+            <div style="background-color:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;color:#0F172A;${
+              code
+                ? "padding:14px 12px;font-size:28px;font-weight:700;text-align:center;letter-spacing:8px;font-family:'Courier New',Courier,monospace;"
+                : `padding:10px 12px;font-size:14px;font-weight:600;word-break:break-all;${mono ? "font-family:'Courier New',Courier,monospace;letter-spacing:0.3px;" : ''}`
+            }">
               ${escapeHtml(value)}
             </div>
           </td>
@@ -131,27 +135,27 @@ export async function sendCredentialsEmail({ to, name, role, temporaryPassword }
   }
 }
 
-export async function sendPasswordResetEmail({ to, name, resetToken }) {
+export async function sendPasswordResetEmail({ to, name, resetCode }) {
   const intro = 'Recibimos una solicitud para restablecer tu contraseña en TicketHub.';
   const note =
-    'Este código de recuperación vence en 15 minutos y solo puede usarse una vez. Si no lo solicitaste, ignora este correo.';
+    'Este código de verificación vence en 15 minutos y solo puede usarse una vez. Si no lo solicitaste, ignora este correo.';
   const text = [
     `Hola ${name}:`,
     '',
     intro,
     '',
     `Correo: ${to}`,
-    `Token de recuperación: ${resetToken}`,
+    `Código de recuperación: ${resetCode}`,
     '',
     note,
   ].join('\n');
   const html = renderEmailHtml({
     name,
     intro,
-    boxTitle: 'Código de recuperación',
+    boxTitle: 'Código de verificación',
     items: [
       { label: 'Correo electrónico', value: to, mono: false },
-      { label: 'Token de recuperación', value: resetToken, mono: true },
+      { label: 'Código de verificación', value: resetCode, code: true },
     ],
     note,
   });
