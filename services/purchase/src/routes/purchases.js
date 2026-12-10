@@ -56,13 +56,13 @@ router.post('/purchases/checkout-session/:sessionId/verify', ...buyer, async (re
 
 router.get('/purchases/checkout-return/success', async (req, res) => {
   const state = await resolveCheckoutReturnState(req.query.session_id);
-  res.set('Cache-Control', 'no-store').type('html; charset=utf-8').send(renderCheckoutReturnPage(state));
+  res.set('Cache-Control', 'no-store').type('text/html; charset=utf-8').send(renderCheckoutReturnPage(state));
 });
 
 router.get('/purchases/checkout-return/cancel', (_req, res) => {
   res
     .set('Cache-Control', 'no-store')
-    .type('html; charset=utf-8')
+    .type('text/html; charset=utf-8')
     .send(renderCheckoutReturnPage('cancelled'));
 });
 
